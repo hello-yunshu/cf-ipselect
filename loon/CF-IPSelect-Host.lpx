@@ -1,0 +1,9 @@
+#!name=CF-IPSelect Host
+#!type=parser
+#!desc=仅用于独立 feed.txt。刷新订阅时按边缘响应时间更新单个域名映射。移除订阅恢复。
+[Argument]
+domain = input,,type=string,tag=节点服务器域名
+mode = select,智能,节能,性能,tag=优选模式
+thirdParty = switch,false,tag=使用第三方优选 IP
+[Script]
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.4.0/loon/host.js", {${domain},${mode},${thirdParty}}) with tag="CFIS Host", timeout=16

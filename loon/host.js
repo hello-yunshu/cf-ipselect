@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Loon resource parser. Never send the subscription or credentials to a source.
+(function () {
+  const input = $resource;
+  const opts = $argument || {};
+  const domain = String(opts.domain || '').trim().toLowerCase();
+  // https://www.cloudflare.com/ips-v4 . Unknown ranges are excluded.
+  const ranges = ['173.245.48.0/20','103.21.244.0/22','103.22.200.0/22',
+    '103.31.4.0/22','141.101.64.0/18','108.162.192.0/18','190.93.240.0/20',
+    '188.114.96.0/20','197.234.240.0/22','198.41.128.0/17','162.158.0.0/15',
+    '104.16.0.0/13','104.24.0.0/14','172.64.0.0/13','131.0.72.0/22'];
+  function number(s) {
+    if (!/^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/.test(s)) return -1;
+    return s.split('.').reduce((v,n)=> v<0 || +n>255 ? -1 : v*256 + +n,0);
+  }
+  function allowed(ip) {
+    const n = number(ip);
+    return n >= 0 && ranges.some(cidr=>{
+      const [base,bits] = cidr.split('/');
+      return n >= number(base) && n < number(base)+Math.pow(2,32-bits);
+    });
+  }
+  if(input.trim()!=='cfis')return $done(input);
+  const marker='[Proxy]\nCFIS-备用-仅承载映射 = http,127.0.0.1,1\n';
+  if(!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))return $done(marker);
+  const third=opts.thirdParty===true || opts.thirdParty==='true';
+  const key='cfis.host.4.'+domain+'.'+third;
+  const size=opts.mode==='节能'?3:opts.mode==='性能'?9:6;
+  let validatedAt=Date.now(), closed=false, old={}, pool=[], dns=[];
+  try{old=JSON.parse($persistentStore.read(key))||{};}catch(_){}
+  if(!(old.at<=Date.now() && Date.now()-old.at<86400000 && allowed(old.ip)))old={};
+  function finish(ip){
+    if(closed)return;
+    closed=true;
+    clearTimeout(timer);
+    if(ip && pool.includes(ip)){
+      try{$persistentStore.write(JSON.stringify({at:validatedAt,ip,dns}),key);}catch(_){}
+      return $done('[Host]\n'+domain+' = '+ip+'\n'+marker);
+    }
+    $done(marker);
+  }
+  const timer=setTimeout(()=>finish(null),12000);
+  function add(ip){
+    if(typeof ip==='string' && allowed(ip) && !pool.includes(ip) && pool.length<size)pool.push(ip);
+  }
+  // Cleartext, unauthenticated edge timing only. No user hostname, path or cookies.
+  function ping(ip,cb){
+    const start=Date.now();
+    $httpClient.get({node:'DIRECT',url:'http://'+ip+'/cdn-cgi/trace',timeout:1800,
+      'auto-cookie':false,'auto-redirect':false,headers:{'Cache-Control':'no-cache'}},(err,r)=>{
+      if(closed)return;
+      const h=r && r.headers || {};
+      const ray=Object.keys(h).some(k=>k.toLowerCase()==='cf-ray' && h[k]);
+      cb(!err && ray && [200,403].includes(r.status)?Date.now()-start:Infinity);
+    });
+  }
+  function measure(){
+    if(closed)return;
+    const pending=pool.slice(), results=[];
+    let active=0;
+    function step(){
+      if(closed)return;
+      if(pending.length){
+        const ip=pending.shift();
+        active++;
+        return ping(ip,t=>{active--;if(isFinite(t))results.push({ip,t});step();});
+      }
+      if(active)return;
+      results.sort((a,b)=>a.t-b.t);
+      const prior=results.find(x=>x.ip===old.ip);
+      if(prior && prior.t<=results[0].t+80)results.unshift(...results.splice(results.indexOf(prior),1));
+      function confirm(){
+        const best=results.shift();
+        if(!best)return finish(null);
+        ping(best.ip,t=>isFinite(t)?finish(best.ip):confirm());
+      }
+      confirm();
+    }
+    const workers=Math.min(3,pending.length);
+    for(let i=0;i<workers;i++)step();
+  }
+  function resolve(retry){
+    $dns.query({host:domain,domain,type:'A',timeout:1600},(e,r)=>{
+      if(closed)return;
+      const a=!e && r && Array.isArray(r.answers)?r.answers.filter(x=>x.type==='A').map(x=>x.value):[];
+      if(!a.length)return retry?resolve(false):finish(null);
+      if(!a.every(allowed))return finish(null);
+      // Never treat a previous mapping as fresh DNS authority.
+      if(r.server==='Host Map' && (!Array.isArray(old.dns) || !a.includes(old.ip)))return finish(null);
+      dns=r.server==='Host Map'?old.dns.filter(allowed):a;
+      if(r.server==='Host Map')validatedAt=old.at;
+      dns=dns.slice(0,size);
+      dns.forEach(add);
+      if(!pool.length)return finish(null);
+      if(!third)return measure();
+      add(old.ip);
+      $httpClient.get({node:'DIRECT',url:'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/bestcf-ip.txt',
+        timeout:2200,insecure:false,'auto-cookie':false,'auto-redirect':false},(err,res,b)=>{
+        if(!err && res && res.status===200 && typeof b==='string' && b.length<=65536)
+          b.split(/\r?\n/,256).forEach(line=>add(line.split('#')[0].trim()));
+        measure();
+      });
+    });
+  }
+  resolve(true);
+})();

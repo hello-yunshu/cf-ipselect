@@ -1,4 +1,19 @@
 # CF-IPSelect · Loon
+## v0.4.0 · 本地节点域名映射（实验）
+
+已有本地节点且服务器地址为 Cloudflare 域名时，可单独使用 [CF-IPSelect Host](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.4.0/loon/CF-IPSelect-Host.lpx)。不需要更改原节点、SNI、策略组或打开脚本总开关。
+
+1. 安装上述解析器，新增独立节点订阅 [feed.txt](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.4.0/loon/feed.txt)，仅在这份订阅选择 CF-IPSelect Host。不要绑定实际机场订阅。
+2. 填写节点服务器域名。默认仅用 DNS，开启第三方开关后会直连 DustinWin BestCF。节能、智能、性能分别最多比较 3、6、9 个地址。
+3. 刷新该订阅并检查 DNS 的 Host Map 和原节点连通性。在 Loon 的订阅更新设置管理周期。只在订阅解析时执行，不保证固定间隔，下载失败可能留下旧映射。
+4. **恢复普通 DNS 请移除该订阅**。仅关闭插件可能留下映射。该映射影响同域名的所有连接，请避免与已有 Host 规则冲突。
+
+探测只向 CF 网段内的 IPv4 直连发送不带目标域名、凭据和 Cookie 的 HTTP 请求。以带 CF-Ray 的 200 或 403 响应时间初筛，再复测一次。明文响应可被网络干预，不能证明 TLS、业务可用性或带宽。原节点必须保持证书验证。来源和探测目标可以看到出口 IP。上一地址在 80ms 容差内时优先复用。检测到未知映射、原始 DNS 证据超过 24 小时或无合格响应时，解析器不输出映射，可再次刷新获取新 DNS。
+
+Loon 不接受仅含 Host 的节点订阅，故存在一个标明备用、指向 127.0.0.1 端口 1 的无凭据占位项。请勿选用，并确认宽泛的过滤器未将其纳入策略组。
+
+## 订阅节点扩展方案（独立可选）
+
 
 把一个 Cloudflare WS + TLS 订阅节点扩展为多个 IPv4 候选，保留原节点，按手机当前网络质量选择入口。只影响选择了对应策略组的流量。无需路由器、MCP 或自建服务器。
 
@@ -50,6 +65,6 @@ Demo = vmess,node.example.com,443,aes-128-gcm,"00000000-0000-4000-8000-000000000
 
 先切回原节点，关闭调度插件，移除业务引用、测试组与过滤器。关闭订阅解析器并刷新，再移除插件。两个插件均不写入全局 Host。
 
-运行 `node --test tests/parser.test.js`。参考 [Loon 订阅](https://nsloon.app/docs/Node/subscription/) 和 [脚本规则](https://nsloon.app/docs/Script/script_v2/)。独立社区项目，与 Cloudflare 和 Loon 无隶属关系。
+运行 `node --test tests/*.test.js`。参考 [Loon 订阅](https://nsloon.app/docs/Node/subscription/) 和 [脚本规则](https://nsloon.app/docs/Script/script_v2/)。独立社区项目，与 Cloudflare 和 Loon 无隶属关系。
 
 Copyright 2026 hello-yunshu. [GNU AGPL 第三版](LICENSE)（AGPL-3.0-only）。
