@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Generate an unsigned Shortcuts template without any device credentials."""
-import json
+import argparse
 import plistlib
 from pathlib import Path
 
@@ -27,22 +27,27 @@ def dictionary(data):
     return field("WFDictionaryFieldValue", {"WFDictionaryFieldValueItems": items})
 
 
-def workflow():
+def workflow(version="0.5.2"):
+    if version not in ("0.4.0", "0.5.2"):
+        raise ValueError("Unsupported feed")
+    body = {**BODY, "params": {**BODY["params"], "arguments": {"url": FEED.replace("0.5.2", version)}}}
     headers = {"Authorization": "Bearer REPLACE_ME", "Accept": "application/json, text/event-stream",
                "Content-Type": "application/json"}
     post = {"WFURL": URL, "WFHTTPMethod": "POST", "WFHTTPBodyType": "JSON",
-            "WFHTTPHeaders": dictionary(headers), "WFJSONValuesDictionaryFieldValue": dictionary(BODY)}
+            "WFHTTPHeaders": dictionary(headers), "WFJSONValuesDictionaryFieldValue": dictionary(body)}
     return {"WFWorkflowClientVersion": "2600", "WFWorkflowMinimumClientVersion": 900,
             "WFWorkflowIcon": {"WFWorkflowIconGlyphNumber": 59511, "WFWorkflowIconStartColor": 4282601983},
             "WFWorkflowTypes": [], "WFWorkflowInputContentItemClasses": [],
             "WFWorkflowActions": [
                 {"WFWorkflowActionIdentifier": "is.workflow.actions.comment",
                  "WFWorkflowActionParameters": {"WFCommentActionText":
-                     "仅刷新 CF-IPSelect v0.5.2 feed。请在请求头 Authorization 中替换 REPLACE_ME，保留 Bearer 和空格。填写后请勿分享。"}},
+                     f"仅刷新 CF-IPSelect v{version} feed。请在请求头 Authorization 中替换 REPLACE_ME，保留 Bearer 和空格。填写后请勿分享。"}},
                 {"WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
                  "WFWorkflowActionParameters": post}]}
 
 
 if __name__ == "__main__":
-    Path("CF-IPSelect.shortcut").write_bytes(plistlib.dumps(workflow()))
-    print(json.dumps(BODY, separators=(",", ":")))
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--version", choices=["0.4.0", "0.5.2"], default="0.5.2")
+    version = cli.parse_args().version
+    Path(f"CF-IPSelect-{version}.shortcut").write_bytes(plistlib.dumps(workflow(version)))

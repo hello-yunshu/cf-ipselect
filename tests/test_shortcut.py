@@ -25,3 +25,9 @@ class ShortcutTest(unittest.TestCase):
             "jsonrpc": "2.0", "method": "tools/call", "id": 7,
             "params": {"name": "loon_node_subscription_refresh", "arguments": {
                 "url": "https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt"}}})
+
+    def test_legacy_feed_only_changes_version(self):
+        default = plistlib.dumps(workflow())
+        self.assertEqual(plistlib.dumps(workflow("0.4.0")), default.replace(b"0.5.2", b"0.4.0"))
+        with self.assertRaises(ValueError):
+            workflow("all")
