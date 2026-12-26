@@ -46,13 +46,14 @@
   const raw='https://raw.githubusercontent.com/';
   const dw=raw+'DustinWin/BestCF/bestcf/';
   const sources={
-    dustinwin:dw+'bestcf-ip.txt',cmcc:dw+'cmcc-ip.txt',cucc:dw+'cucc-ip.txt',ctcc:dw+'ctcc-ip.txt',
+    dustinwin:dw+'bestcf-ip.txt',
     ipdb:'https://ipdb.api.030101.xyz/?type=bestcfv4',
     lancelot:raw+'LancelotRar/best-cf-ips/main/best-cf-ip-scanned-top100.txt',
     svip:raw+'svip-s/cloudflare_ip/main/best_ips.txt'
   };
-  const enabled=k=>opts[k]===true || opts[k]==='true' || (opts[k]==null && opts.source===k);
-  const queue=Object.keys(sources).filter(enabled);
+  // Do not treat old source preferences as consent to contact new providers.
+  const useThirdParty = opts.thirdParty===true || opts.thirdParty==='true';
+  const queue = useThirdParty ? Object.keys(sources).slice(0,opts.mode==='节能'?2:4) : [];
   const now=Date.now(), hour=3600000, epoch=Math.floor(now/(rotation*hour));
   const groups=[];
   let finished=false, timer;
@@ -76,13 +77,6 @@
   function rotate(ips){
     const start=ips.length>limit ? (epoch*limit)%ips.length : 0;
     return ips.slice(start).concat(ips.slice(0,start));
-  }
-  function sample(){
-    return ranges.map((_,i)=>{
-      const [base,bits]=ranges[(epoch+i)%ranges.length].split('/');
-      const n=number(base)+1+((epoch*7919+i*101)% (2**(32-bits)-2));
-      return [24,16,8,0].map(s=>(n>>>s)&255).join('.');
-    });
   }
   function fetchSources(){
     const offset=groups.length;
@@ -142,7 +136,7 @@
       const ips=r.answers.filter(a=>a.type==='A').map(a=>a.value);
       if(!ips.length || !ips.every(allowed))return publish();
       groups.push([...new Set(ips)].sort());
-      if(enabled('official'))groups.push(sample());
+      if(!queue.length)return publish();
       fetchSources();
     });
    }catch(e){publish();}

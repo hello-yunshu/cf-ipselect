@@ -2,7 +2,7 @@
 
 把一个 Cloudflare WS + TLS 订阅节点扩展为多个 IPv4 候选，保留原节点，按手机当前网络质量选择入口。只影响选择了对应策略组的流量。无需路由器、MCP 或自建服务器。
 
-**v0.3.0 预览版** · [安装解析器](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.3.0/loon/CF-IPSelect.lpx) · [可选智能调度](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.3.0/loon/CF-IPSelect-Scheduler.lpx) · [版本说明](CHANGELOG.md)
+**v0.3.1 预览版** · [安装解析器](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.3.1/loon/CF-IPSelect.lpx) · [可选智能调度](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.3.0/loon/CF-IPSelect-Scheduler.lpx) · [版本说明](CHANGELOG.md)
 
 ## 使用前
 
@@ -16,7 +16,7 @@ Demo = vmess,node.example.com,443,aes-128-gcm,"00000000-0000-4000-8000-000000000
 
 1. 备份配置，先在测试配置中试用。解析器有权读取整个订阅，建议先审阅 [parser.js](loon/parser.js)。在插件页添加上面的解析器原始链接。旧版本使用固定版本地址，升级时请改用新版链接，重新绑定并检查来源开关。不要同时启用两个同名版本。
 2. 在节点订阅中启用解析器，选择 CF-IPSelect，填服务器域名（不要带协议、端口或路径）。将订阅命名为 CFISFeed，或把下面示例中的 CFISFeed 换成实际名称。
-3. 按需开启一个或多个来源，保存并刷新订阅。确认列表中有原节点和 CFIS- 开头的候选。只有原节点时检查 DNS、订阅格式和证书设置，稍后再刷新。不要关闭证书验证。
+3. 选择模式，按需打开「使用第三方优选 IP」，保存并刷新订阅。确认列表中有原节点和 CFIS- 开头的候选。只有原节点时检查 DNS、订阅格式和证书设置，稍后再刷新。不要关闭证书验证。
 4. 从下面两种方式中选一种，将示例的过滤器和策略组分别合并到现有同名章节。先添加过滤器，再添加组。先实测候选可用，再把业务分流指向该组。其他宽泛的过滤规则也可能包含新增节点，请一并检查。
 
 ### A · 原生测速
@@ -42,7 +42,7 @@ Demo = vmess,node.example.com,443,aes-128-gcm,"00000000-0000-4000-8000-000000000
 **订阅刷新才执行 Parser**。表中的时间是轮换窗口和缓存有效期，不能强制 Loon 按时刷新订阅。请在 Loon 配置订阅更新，或手动刷新。优选模式不改变每 15 分钟检查一次的节奏。
 
 - 先检查 A 记录全部属于内置的 [Cloudflare IPv4 网段](https://www.cloudflare.com/ips-v4)。DNS 失败重试一次，仍失败或存在非 CF 地址则返回原订阅。始终保留原节点，候选组为空时需要手动切回。
-- 可选官方网段抽样、DustinWin 综合及三网、IPDB、LancelotRar、svip-s。附加来源默认全关。抽样地址未经验活，只有策略组测速后才知道是否可用。每轮按 DNS、官方抽样和所选社区来源的顺序轮流取一个，去重后补足。上限比来源数小时靠前来源优先。
+- **使用第三方优选 IP** 默认关闭，仅使用节点域名 DNS 返回的地址，不读取第三方缓存。开启后，节能模式合并 DustinWin 综合和 IPDB，智能、性能模式额外使用 LancelotRar 和 svip-s。按来源轮流取地址并去重，数量为上限。关闭后刷新订阅即可移除之前生成的第三方候选。
 - 节能、智能、性能分别并发请求 2、3、4 个来源，单源超时分别为 2、2.5、3 秒。解析器尽量在 7.2 秒内使用已有结果。只解析不超过 65536 字符响应的前 512 行，每源最多缓存 64 个有效地址。请求失败可使用默认最多 72 小时内的旧缓存。不要将缓存候选当作已验证结果。
 - 仅直连固定 HTTPS 来源，不发送订阅、节点密码或目标域名。来源可见设备出口 IP，DNS 解析器可见域名。候选副本包含凭据，勿公开导出。只用于有权访问的服务。
 
