@@ -112,13 +112,22 @@
     const workers=Math.min(3,pending.length);
     for(let i=0;i<workers;i++)step();
   }
-  function resolve(retry){
+  function resolve(retry,doh=false){
     if(closed)return;
     if(!current())return finish(null);
-    $dns.query({host:domain,domain,type:'A',timeout:1600},(e,r)=>{
+    const query=doh ? {domain,protocol:'doh',server:'https://cloudflare-dns.com/dns-query',timeout:3000}
+      : {domain,timeout:1600};
+    $dns.query(query,(e,r)=>{
+      if(closed || !current())return finish(null);
       if(closed)return;
       const a=!e && r && Array.isArray(r.answers)?r.answers.filter(x=>x.type==='A').map(x=>x.value):[];
       if(!a.length)return retry?resolve(false):finish(null);
+      if(!doh && opts.doh===true && r.server!=='Host Map' &&
+         !/(^|[.])(lan|local|internal|localhost|home|corp|arpa|test|invalid|example|onion)$/.test(domain) &&
+         !/^[0-9.]+$/.test(domain) &&
+         a.every(ip=>typeof ip==='string' && number(ip)>=number('198.18.0.0') && number(ip)<number('198.20.0.0')))
+        return resolve(false,true);
+      if(doh && r.server!==query.server)return finish(null);
       if(!a.every(allowed))return finish(null);
       // Never treat a previous mapping as fresh DNS authority.
       if(r.server==='Host Map' && (!Array.isArray(old.dns) || !a.includes(old.ip)))return finish(null);

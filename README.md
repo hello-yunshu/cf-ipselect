@@ -1,5 +1,13 @@
 # CF-IPSelect · Loon
 
+## v0.5.2 · Fake-IP 回退预览
+
+安装 [Host 插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/CF-IPSelect-Host.lpx)，在插件中填写节点域名，将 [独立订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt) 绑定到该解析器。已有旧版时只保留一个 Host 插件。请勿绑定机场订阅。
+
+- **Fake-IP 回退**默认关闭。仅对可公开查询的域名开启。本地 IPv4 全部位于 198.18.0.0/15 时，插件会通过 Loon 原生 DoH 把域名发给 Cloudflare 查询一次。混合结果、普通内网地址和已有 Host 映射不会触发回退。
+- 需要定时测速时，先开启 Loon 脚本总开关，再启用插件的后台预测速。每 15 分钟检查，默认间隔 60 分钟。总开关也会影响其他脚本。
+- **应用时机**由独立订阅刷新决定。可手动刷新该订阅。Cron 只更新缓存，不会主动更新其他订阅。iPhone 短周期测试验证了定时测速和手动调用解析器读取缓存，尚未验证长时间后台运行。
+
 ## v0.5.0 · Host 与调度合并预览
 
 [合并版插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/CF-IPSelect-Host.lpx) 搭配 [独立订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/feed.txt)。不需要额外安装 Scheduler。插件名与旧版相同，请只使用一个版本，订阅中不要重复填写解析参数。

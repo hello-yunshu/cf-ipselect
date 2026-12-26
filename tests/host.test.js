@@ -1,14 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const src=require('node:fs').readFileSync('loon/host.js','utf8');
 const ips=['104.16.1.1','104.16.2.2'];
-function simulate({background=false,opts={},input='cfis',a=ips,third=false,fail=false,map=false,store={}}={}){
+function simulate({background=false,opts={},input='cfis',domain='edge.example.com',queries=[],fallback=[],a=ips,third=false,fail=false,map=false,store={}}={}){
   const calls=[],out=[],tasks=[];
   let time=(store.clock||1000000000)+5000;store.clock=time;
   vm.runInNewContext(src,{
-    $resource:background?undefined:input,$argument:{...opts,domain:'edge.example.com',thirdParty:third},
+    $resource:background?undefined:input,$argument:{...opts,domain,thirdParty:third},
     $persistentStore:{read:k=>store[k],write:(v,k)=>store[k]=v},
     Date:{now:()=>time},setTimeout(fn,t){if(t===8000)tasks.push({at:time+t,cb:fn})},clearTimeout(){},$done:v=>out.push(v),
-    $dns:{query(o,cb){cb(null,{server:map?'Host Map':'DNS',answers:a.map(value=>({value,type:'A'}))})}},
+    $dns:{query(o,cb){queries.push(o);cb(null,{server:o.server||(map?'Host Map':'DNS'),answers:(o.server?fallback:a).map(value=>({value,type:'A'}))})}},
     $httpClient:{get(o,cb){
       calls.push(o.url);
       if(o.url.startsWith('https:'))return cb(null,{status:200},'127.0.0.1\n104.16.3.3#EU');
@@ -76,4 +76,22 @@ test('merged timer is opt-in, every quarter hour at second zero',()=>{
   assert.equal(jobs.length,1);
   assert.ok(jobs[0].startsWith('cron "0 */15 * * * *" then script('));
   assert.ok(jobs[0].includes('${timer}}) with enable=${timer},'));
+});
+test('only opt-in pure Fake-IP uses one explicit Cloudflare DoH query',()=>{
+ const a=['198.18.0.1','198.19.255.254'],opts={doh:true},queries=[];
+ const ok=simulate({a,opts,queries,fallback:ips});
+ assert.match(ok.result,/104\.16\.2\.2/);
+ assert.equal(queries.length,2);
+ assert.equal(queries[1].protocol,'doh');
+ assert.equal(queries[1].server,'https://cloudflare-dns.com/dns-query');
+ for(const change of [{opts:{}},{map:true},{a:[...a,ips[0]]},{a:['10.0.0.1']},{domain:'nas.lan'},{domain:'dev.home.arpa'},{domain:'192.168.1.1'}]){
+   const q=[];
+   assert.deepEqual(simulate({a,opts,queries:q,fallback:ips,...change}).calls,[]);
+   assert.ok(q.every(o=>!o.server));
+ }
+ for(const fallback of [[],a,['127.0.0.1',...ips],['8.8.8.8']]){
+   const q=[];
+   assert.deepEqual(simulate({a,opts,queries:q,fallback,third:true}).calls,[]);
+   assert.equal(q.length,2);
+ }
 });
