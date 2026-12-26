@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Loon resource parser. Never send the subscription or credentials to a source.
 (function () {
-  const input = $resource;
+  const background = typeof $resource !== 'string';
+  const input = background ? 'cfis' : $resource;
   const opts = $argument || {};
   const domain = String(opts.domain || '').trim().toLowerCase();
   // https://www.cloudflare.com/ips-v4 . Unknown ranges are excluded.
@@ -22,18 +23,37 @@
   }
   if(input.trim()!=='cfis')return $done(input);
   const marker='[Proxy]\nCFIS-备用-仅承载映射 = http,127.0.0.1,1\n';
-  if(!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))return $done(marker);
+  if(!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))return background ? $done() : $done(marker);
   const third=opts.thirdParty===true || opts.thirdParty==='true';
   const key='cfis.host.4.'+domain+'.'+third;
   const size=opts.mode==='节能'?3:opts.mode==='性能'?9:6;
   let validatedAt=Date.now(), closed=false, old={}, pool=[], dns=[];
   try{old=JSON.parse($persistentStore.read(key))||{};}catch(_){}
   if(!(old.at<=Date.now() && Date.now()-old.at<86400000 && allowed(old.ip)))old={};
+  // Only the parser publishes Host. Background jobs never overwrite its DNS evidence.
+  const cacheKey=key+'.next.'+size;
+  const interval=([15,30,60,180,360,720,1440].includes(+opts.minutes)?+opts.minutes:60)*60000;
+  const changed=background && opts.network===true && opts.timer===undefined;
+  let next={};
+  try{next=JSON.parse($persistentStore.read(cacheKey))||{};}catch(_){}
+  const fresh=next.measured<=Date.now() && Date.now()-next.measured<interval;
+  if(background){
+    if(!changed && (opts.timer!==true || fresh))return $done();
+    if(changed)$persistentStore.write('',cacheKey);
+  }
+  let cached=false;
   function finish(ip){
     if(closed)return;
     closed=true;
     clearTimeout(timer);
+    if(background){
+      if(ip && pool.includes(ip)){
+        $persistentStore.write(JSON.stringify({measured:Date.now(),ip,dns}),cacheKey);
+      }
+      return $done();
+    }
     if(ip && pool.includes(ip)){
+      if(cached)$persistentStore.write(JSON.stringify({measured:next.measured}),cacheKey);
       try{$persistentStore.write(JSON.stringify({at:validatedAt,ip,dns}),key);}catch(_){}
       return $done('[Host]\n'+domain+' = '+ip+'\n'+marker);
     }
@@ -92,6 +112,13 @@
       dns=dns.slice(0,size);
       dns.forEach(add);
       if(!pool.length)return finish(null);
+      if(!background && (opts.timer===true || opts.network===true) && fresh &&
+        typeof next.ip==='string' && allowed(next.ip) && (third || dns.includes(next.ip)) &&
+        Array.isArray(next.dns) && next.dns.some(x=>dns.includes(x))){
+        pool.push(next.ip);
+        cached=true;
+        return finish(next.ip);
+      }
       if(!third)return measure();
       add(old.ip);
       $httpClient.get({node:'DIRECT',url:'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/bestcf-ip.txt',
@@ -102,5 +129,5 @@
       });
     });
   }
-  resolve(true);
+  if(changed)setTimeout(()=>resolve(true),8000);else resolve(true);
 })();

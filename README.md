@@ -1,4 +1,12 @@
 # CF-IPSelect · Loon
+
+## v0.5.0 · Host 与调度合并预览
+
+[合并版插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/CF-IPSelect-Host.lpx) 搭配 [独立订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/feed.txt)。不需要额外安装 Scheduler。插件名与旧版相同，请只使用一个版本，订阅中不要重复填写解析参数。
+
+- 两个后台开关默认关闭。开启前检查 Loon 脚本总开关及其他脚本。Cron 每 15 分钟检查一次，距上次成功后台测量达到所选间隔才重新测量。默认 60 分钟。网络变化触发时等待 8 秒再测。
+- **测量不等于应用**。后台仅缓存结果。配套订阅刷新后，解析器检查域名和地址，再使用一次新结果。没有合格缓存时仍在刷新时测速。仅修改测速间隔不会改变订阅更新时间，失败的订阅下载也无法应用新结果。
+- 复用下文 v0.4 的边缘探测方法和限制。当前仅完成模拟测试，未验证 iPhone 是否允许 Parser 插件同时运行 Cron 和网络事件。稳定使用请继续选择下方 v0.4.0 方案。
 ## v0.4.0 · 本地节点域名映射（实验）
 
 已有本地节点且服务器地址为 Cloudflare 域名时，可单独使用 [CF-IPSelect Host](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.4.0/loon/CF-IPSelect-Host.lpx)。不需要更改原节点、SNI、策略组或打开脚本总开关。

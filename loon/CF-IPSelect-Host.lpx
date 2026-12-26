@@ -5,5 +5,10 @@
 domain = input,,type=string,tag=节点服务器域名
 mode = select,智能,节能,性能,tag=优选模式
 thirdParty = switch,false,tag=使用第三方优选 IP
+timer = switch,false,tag=后台预测速,desc=需开启脚本。映射在订阅刷新时应用
+minutes = select,60,15,30,180,360,720,1440,type=number,tag=测速间隔（分钟）
+network = switch,false,tag=网络变化后预测速
 [Script]
-generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.4.0/loon/host.js", {${domain},${mode},${thirdParty}}) with tag="CFIS Host", timeout=16
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/host.js", {${domain},${mode},${thirdParty},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
+cron "*/15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/host.js", {${domain},${mode},${thirdParty},${minutes},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
+network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.0/loon/host.js", {${domain},${mode},${thirdParty},${network}}) with enable=${network}, tag="CFIS Network", timeout=26

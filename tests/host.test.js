@@ -1,13 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const src=require('node:fs').readFileSync('loon/host.js','utf8');
 const ips=['104.16.1.1','104.16.2.2'];
-function simulate({input='cfis',a=ips,third=false,fail=false,map=false,store={}}={}){
+function simulate({background=false,opts={},input='cfis',a=ips,third=false,fail=false,map=false,store={}}={}){
   const calls=[],out=[],tasks=[];
-  let time=1000000000;
+  let time=(store.clock||1000000000)+5000;store.clock=time;
   vm.runInNewContext(src,{
-    $resource:input,$argument:{domain:'edge.example.com',thirdParty:third},
+    $resource:background?undefined:input,$argument:{...opts,domain:'edge.example.com',thirdParty:third},
     $persistentStore:{read:k=>store[k],write:(v,k)=>store[k]=v},
-    Date:{now:()=>time},setTimeout(){},clearTimeout(){},$done:v=>out.push(v),
+    Date:{now:()=>time},setTimeout(fn,t){if(t===8000)tasks.push({at:time+t,cb:fn})},clearTimeout(){},$done:v=>out.push(v),
     $dns:{query(o,cb){cb(null,{server:map?'Host Map':'DNS',answers:a.map(value=>({value,type:'A'}))})}},
     $httpClient:{get(o,cb){
       calls.push(o.url);
@@ -37,4 +37,22 @@ test('opt-in source, reject private IP and preserve original DNS across refresh'
  assert.ok(!calls.some(u=>u.includes('127.0.0.1')));
  simulate({store});
  assert.match(simulate({map:true,a:[ips[1]],store}).result,/\[Host\]/);
+});
+test('background measures, parser applies only after DNS check and only once',()=>{
+ const store={},opts={timer:true,minutes:60};
+ const job=simulate({store,opts,background:true});
+ assert.equal(job.result,undefined);
+ assert.equal(job.calls.length,3);
+ assert.equal(simulate({store,opts,background:true}).calls.length,0);
+ assert.equal(simulate({store,opts,a:['127.0.0.1']}).result.includes('[Host]'),false);
+ const published=simulate({store,opts});
+ assert.equal(published.calls.length,0);
+ assert.match(published.result,/104\.16\.2\.2/);
+ assert.equal(simulate({store,opts}).calls.length,3);
+});
+test('network change forces recheck and disabled timers do nothing',()=>{
+ const store={};
+ assert.equal(simulate({background:true,store}).calls.length,0);
+ simulate({background:true,store,opts:{timer:true}});
+ assert.equal(simulate({background:true,store,opts:{network:true}}).calls.length,3);
 });
