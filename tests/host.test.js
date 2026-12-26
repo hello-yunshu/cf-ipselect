@@ -56,3 +56,24 @@ test('network change forces recheck and disabled timers do nothing',()=>{
  simulate({background:true,store,opts:{timer:true}});
  assert.equal(simulate({background:true,store,opts:{network:true}}).calls.length,3);
 });
+test('Fake-IP and local DNS answers prevent probes and cached Host publication',()=>{
+  for(const ip of ['198.18.0.135','198.19.255.255','10.0.0.1','172.16.0.1',
+    '192.168.1.1','169.254.1.1','100.64.0.1']){
+    for(const a of [[ip],[ips[0],ip]]){
+      const store={},opts={timer:true,minutes:60},third=true;
+      assert.ok(simulate({store,opts,third,background:true}).calls.length);
+      const {result,calls}=simulate({store,opts,third,a});
+      assert.deepEqual(calls,[]);
+      assert.doesNotMatch(result,/\[Host\]/);
+      assert.deepEqual(simulate({opts,third,a,background:true}).calls,[]);
+    }
+  }
+});
+test('merged timer is opt-in, every quarter hour at second zero',()=>{
+  const plugin=require('node:fs').readFileSync('loon/CF-IPSelect-Host.lpx','utf8');
+  assert.match(plugin,/^timer = switch,false,/m);
+  const jobs=plugin.split('\n').filter(line=>line.startsWith('cron '));
+  assert.equal(jobs.length,1);
+  assert.ok(jobs[0].startsWith('cron "0 */15 * * * *" then script('));
+  assert.ok(jobs[0].includes('${timer}}) with enable=${timer},'));
+});

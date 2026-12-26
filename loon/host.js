@@ -34,32 +34,44 @@
   const cacheKey=key+'.next.'+size;
   const interval=([15,30,60,180,360,720,1440].includes(+opts.minutes)?+opts.minutes:60)*60000;
   const changed=background && opts.network===true && opts.timer===undefined;
+  // Network changes invalidate in-flight work across presets for this hostname.
+  const generationKey='cfis.generation.'+domain;
+  const generation=()=>String($persistentStore.read(generationKey)||'');
+  let epoch;
+  try{
+    if(changed && !$persistentStore.write(Date.now()+'-'+Math.random(),generationKey))return $done();
+    epoch=generation();
+  }catch(_){return background?$done():$done(marker);}
+  function current(){
+    try{return generation()===epoch;}catch(_){return false;}
+  }
   let next={};
   try{next=JSON.parse($persistentStore.read(cacheKey))||{};}catch(_){}
-  const fresh=next.measured<=Date.now() && Date.now()-next.measured<interval;
+  const fresh=next.epoch===epoch && next.measured<=Date.now() && Date.now()-next.measured<interval;
   if(background){
     if(!changed && (opts.timer!==true || fresh))return $done();
-    if(changed)$persistentStore.write('',cacheKey);
+    if(changed){try{$persistentStore.write('',cacheKey);}catch(_){return $done();}}
   }
   let cached=false;
   function finish(ip){
     if(closed)return;
     closed=true;
     clearTimeout(timer);
+    if(!current())return background?$done():$done(marker);
     if(background){
       if(ip && pool.includes(ip)){
-        $persistentStore.write(JSON.stringify({measured:Date.now(),ip,dns}),cacheKey);
+        try{$persistentStore.write(JSON.stringify({epoch,measured:Date.now(),ip,dns}),cacheKey);}catch(_){}
       }
       return $done();
     }
     if(ip && pool.includes(ip)){
-      if(cached)$persistentStore.write(JSON.stringify({measured:next.measured}),cacheKey);
+      if(cached){try{$persistentStore.write(JSON.stringify({epoch,measured:next.measured}),cacheKey);}catch(_){}}
       try{$persistentStore.write(JSON.stringify({at:validatedAt,ip,dns}),key);}catch(_){}
       return $done('[Host]\n'+domain+' = '+ip+'\n'+marker);
     }
     $done(marker);
   }
-  const timer=setTimeout(()=>finish(null),12000);
+  const timer=setTimeout(()=>finish(null),changed?20000:12000);
   function add(ip){
     if(typeof ip==='string' && allowed(ip) && !pool.includes(ip) && pool.length<size)pool.push(ip);
   }
@@ -76,6 +88,7 @@
   }
   function measure(){
     if(closed)return;
+    if(!current())return finish(null);
     const pending=pool.slice(), results=[];
     let active=0;
     function step(){
@@ -100,6 +113,8 @@
     for(let i=0;i<workers;i++)step();
   }
   function resolve(retry){
+    if(closed)return;
+    if(!current())return finish(null);
     $dns.query({host:domain,domain,type:'A',timeout:1600},(e,r)=>{
       if(closed)return;
       const a=!e && r && Array.isArray(r.answers)?r.answers.filter(x=>x.type==='A').map(x=>x.value):[];
