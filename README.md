@@ -1,5 +1,11 @@
 # CF-IPSelect · Loon
 
+## v0.6.0 · 定向刷新工具预览
+
+继续使用下方 v0.5.2 插件和对应的独立订阅。可选的 [电脑端 Python 工具](tools/README.md) 通过 iPhone Loon MCP 仅刷新指定版本的 CF-IPSelect 订阅，可按间隔运行并检查 Host Map。无需打开脚本总开关即可在刷新时执行解析器。手机独立使用时，Cron 仍只负责预测速。
+
+iPhone 实测已验证单次定向刷新及 Host Map 查询，尚未验证长期定时运行。仅在可信网络使用，MCP 使用明文 HTTP。请勿将令牌写入插件。
+
 ## v0.5.2 · Fake-IP 回退预览
 
 安装 [Host 插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/CF-IPSelect-Host.lpx)，在插件中填写节点域名，将 [独立订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt) 绑定到该解析器。已有旧版时只保留一个 Host 插件。请勿绑定机场订阅。
