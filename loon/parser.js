@@ -38,14 +38,11 @@
     || /skip-cert-verify/i.test(tail) && field('skip-cert-verify')!=='false'
     || /(?:reality|insecure|[\r\n])|["'][^"']*,[^"']*["']/i.test(tail)) return $done(input);
 
-  const pick = (key,values) => values.includes(Number(opts[key])) ? Number(opts[key]) : values[0];
-  const presets = {智能:[8,3,6],节能:[4,6,12],性能:[12,1,3]};
-  const [limit,rotation,ttl] = opts.mode==='自定义' || !opts.mode ?
-    [pick('limit',[8,2,4,6,12,16]),pick('poolHours',[3,1,6,12]),pick('cacheHours',[6,3,12,24])] :
-    presets[opts.mode] || presets.智能;
-  const timeout=pick('timeout',[2500,1500,3000,4000]);
-  const concurrency=pick('parallel',[3,1,2,4]);
-  const stale=pick('stale',[72,0,24,48]);
+  // Candidate count, rotation hours, cache hours, timeout ms, concurrency.
+  const presets = {智能:[8,3,6,2500,3],节能:[4,6,12,2000,2],性能:[12,1,3,3000,4]};
+  const [limit,rotation,ttl,timeout,concurrency] =
+    Object.prototype.hasOwnProperty.call(presets,opts.mode) ? presets[opts.mode] : presets.智能;
+  const stale=72;
   const raw='https://raw.githubusercontent.com/';
   const dw=raw+'DustinWin/BestCF/bestcf/';
   const sources={

@@ -3,13 +3,8 @@
 #!type=normal
 #!author=hello-yunshu
 [Argument]
-enabled = switch,true,tag=定时检查
-cron = input,"*/15 * * * *",type=string,tag=高级 · Cron 表达式
+enabled = switch,true,tag=每 15 分钟检查
 network = switch,true,tag=网络切换后重测
-reuse = switch,true,tag=优先复验当前节点
-threshold = select,1500,800,2500,3500,type=number,tag=高级 · 复用延迟上限（毫秒）
-tolerance = select,80,30,50,150,type=number,tag=高级 · 切换容差（毫秒）
-full = select,24,6,12,48,type=number,tag=高级 · 全量复测间隔（小时）
 [Script]
-cron ${cron} then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.2.0/loon/scheduler.js", {${reuse},${threshold},${tolerance},${full}}) with enable=${enabled}, tag="CFIS Timer", timeout=48
-network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.2.0/loon/scheduler.js", "network") with enable=${network}, tag="CFIS Network", timeout=60
+cron "*/15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.3.0/loon/scheduler.js", "timer") with enable=${enabled}, tag="CFIS Timer", timeout=48
+network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.3.0/loon/scheduler.js", "network") with enable=${network}, tag="CFIS Network", timeout=60

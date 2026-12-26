@@ -35,12 +35,12 @@ test('no public source can override invalid DNS',()=>{
 });
 test('source is opt-in, bounded, deduplicated and receives no credentials',()=>{
   const body=[ip,'192.0.2.1','104.16.1.2:80','104.17.2.3#tag','104.16.1.4'].join('\n');
-  const {out,calls}=parse({args:{source:'cmcc',limit:2},body});
+  const {out,calls}=parse({args:{cmcc:true,mode:'节能'},body});
   assert.equal(calls[0].url,'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/cmcc-ip.txt');
   assert.equal(calls[0].insecure,false);
   assert.equal(calls[0]['auto-redirect'],false);
   assert.doesNotMatch(JSON.stringify(calls),/cloudflare.com|00000000/);
-  assert.equal(out.trim().split('\n').length,3);
+  assert.equal(out.trim().split('\n').length,4);
   assert.match(out,/104\.17\.2\.3/);
 });
 test('network failure, invalid source and oversized body keep DNS candidates',()=>{
@@ -49,7 +49,7 @@ test('network failure, invalid source and oversized body keep DNS candidates',()
   assert.equal(parse({args:{source:'https://example.com'}}).calls.length,0);
 });
 test('switches, mixed candidates and cache reuse',()=>{
-  const args={dustinwin:true,cmcc:true,official:true,mode:'自定义',limit:4},cache={};
+  const args={dustinwin:true,cmcc:true,official:true,mode:'节能'},cache={};
   const first=parse({args,cache,body:'104.16.1.5#test\n104.16.1.7'});
   assert.equal(first.calls.length,2);
   assert.equal(first.out.trim().split('\n').length,5);
@@ -63,7 +63,8 @@ test('stale cache only on failure within retention',()=>{
   const cache={'cfis.v2.ctcc':JSON.stringify({ips:['104.17.1.1','127.0.0.1'],at:Date.now()-8*3600000})};
   assert.match(parse({args,cache,fail:true}).out,/104\.17\.1\.1/);
   assert.doesNotMatch(parse({args,cache,fail:true}).out,/127\.0\.0\.1/);
-  assert.doesNotMatch(parse({args:{...args,stale:0},cache,fail:true}).out,/104\.17\.1\.1/);
+  cache['cfis.v2.ctcc']=JSON.stringify({ips:['104.17.1.1'],at:Date.now()-73*3600000});
+  assert.doesNotMatch(parse({args,cache,fail:true}).out,/104\.17\.1\.1/);
 });
 test('presets control final size',()=>{
   for(const [mode,n] of [['智能',8],['节能',4],['性能',12]]){
@@ -106,4 +107,21 @@ test('confirm winner then reuse, network change forces comparison',()=>{
 test('failures, recheck failure, tolerance and manual changes do not switch',()=>{
   for(const opts of [{ms:[0,0,0]},{unstable:true},{ms:[150,100,400]},{changed:true}])
     assert.deepEqual(check(opts).selected,[]);
+});
+test('only simple settings are exposed and all references are declared',()=>{
+  for(const [name,expected] of [
+    ['CF-IPSelect',['domain','mode','official','dustinwin','cmcc','cucc','ctcc','ipdb','lancelot','svip']],
+    ['CF-IPSelect-Scheduler',['enabled','network']]
+  ]){
+    const file=fs.readFileSync('loon/'+name+'.lpx','utf8');
+    const names=file.split('[Argument]')[1].split('[Script]')[0].trim().split('\n').map(s=>s.split(' = ')[0]);
+    assert.deepEqual(names,expected);
+    assert.doesNotMatch(file,/高级|自定义/);
+    for(const [,key] of file.matchAll(/\$\{(\w+)\}/g)) assert.ok(names.includes(key));
+  }
+});
+test('old custom arguments fall back to smart preset',()=>{
+  const r=parse({args:{mode:'自定义',official:true,limit:16,timeout:4000,cmcc:true}});
+  assert.equal(r.out.trim().split('\n').length,9);
+  assert.equal(r.calls[0].timeout,2500);
 });

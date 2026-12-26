@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 (function(){
   const group='CFISSmart', key='cfis.scheduler.v2.';
-  const args=typeof $argument==='undefined'?{}:$argument;
-  const network=args==='network';
-  const num=(k,values)=>values.includes(Number(args[k]))?Number(args[k]):values[0];
-  const threshold=num('threshold',[1500,800,2500,3500]);
-  const tolerance=num('tolerance',[80,30,50,150]);
-  const full=num('full',[24,6,12,48])*3600000;
+  const network=typeof $argument!=='undefined' && $argument==='network';
+  const threshold=1500, tolerance=80, full=24*3600000;
   const read=k=>$persistentStore.read(key+k);
   const write=(k,v)=>$persistentStore.write(String(v),key+k);
   const now=Date.now(), token=now+'-'+Math.random();
@@ -50,7 +46,7 @@
     if(current && !nodes.includes(current))return end('unmanaged selection');
     const stamp=Date.now()-Number(read('full'));
     const identity=nodes.slice().sort().join(',');
-    const reusable=!network && args.reuse!==false && stamp>=0 && stamp<full && read('pool')===identity;
+    const reusable=!network && stamp>=0 && stamp<full && read('pool')===identity;
     function scan(currentMs){
       if(reusable && currentMs<=threshold)return end('reuse');
       let pending=nodes.filter(n=>n!==current), active=0;
