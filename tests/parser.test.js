@@ -6,10 +6,10 @@ const vm = require('node:vm');
 const src = fs.readFileSync('loon/parser.js','utf8');
 const input = fs.readFileSync('tests/cloud','utf8');
 const ip='162.159.140.220';
-function parse({text=input,ips=[ip],args={},status=200,body='',fail=false}={}) {
+function parse({text=input,ips=[ip],args={},cache={},status=200,body='',fail=false}={}) {
   const calls=[], results=[];
   vm.runInNewContext(src,{
-    $resource:text,$argument:{domain:'speed.cloudflare.com',...args},
+    $persistentStore:{read:k=>cache[k],write:(v,k)=>{cache[k]=v;return true}},$resource:text,$argument:{domain:'speed.cloudflare.com',...args},
     $done:s=>results.push(s),
     $dns:{query(o,cb){assert.equal(o.domain,'speed.cloudflare.com');cb(null,{answers:ips.map(value=>({type:'A',value}))})}},
     $httpClient:{get(o,cb){calls.push(o);if(fail)throw Error();cb(null,{status},body)}}
@@ -47,4 +47,63 @@ test('network failure, invalid source and oversized body keep DNS candidates',()
   for(const opt of [{fail:true},{status:500},{body:'104.16.0.1\n'+'x'.repeat(65536)}])
     assert.equal(parse({args:{source:'dustinwin'},...opt}).out,parse().out);
   assert.equal(parse({args:{source:'https://example.com'}}).calls.length,0);
+});
+test('switches, mixed candidates and cache reuse',()=>{
+  const args={dustinwin:true,cmcc:true,official:true,mode:'自定义',limit:4},cache={};
+  const first=parse({args,cache,body:'104.16.1.5#test\n104.16.1.7'});
+  assert.equal(first.calls.length,2);
+  assert.equal(first.out.trim().split('\n').length,5);
+  assert.match(first.out,/104\.16\.1\.5/);
+  const second=parse({args,cache});
+  assert.equal(second.calls.length,0);
+  assert.equal(second.out,first.out);
+});
+test('stale cache only on failure within retention',()=>{
+  const args={ctcc:true};
+  const cache={'cfis.v2.ctcc':JSON.stringify({ips:['104.17.1.1','127.0.0.1'],at:Date.now()-8*3600000})};
+  assert.match(parse({args,cache,fail:true}).out,/104\.17\.1\.1/);
+  assert.doesNotMatch(parse({args,cache,fail:true}).out,/127\.0\.0\.1/);
+  assert.doesNotMatch(parse({args:{...args,stale:0},cache,fail:true}).out,/104\.17\.1\.1/);
+});
+test('presets control final size',()=>{
+  for(const [mode,n] of [['智能',8],['节能',4],['性能',12]]){
+    const {out}=parse({args:{mode,official:true}});
+    assert.equal(out.trim().split('\n').length,n+1);
+  }
+});
+const scheduler=fs.readFileSync('loon/scheduler.js','utf8');
+const names=[1,2,3].map(n=>'CFIS-example.com-104.16.0.'+n);
+function check({store={},args={},ms=[500,100,400],current=names[0],changed=false,unstable=false}={}){
+  let now=Number(store['cfis.scheduler.v2.full']||1800000000000)+900000,log,done=0,lists=0;
+  const calls=[],selected=[],tasks=[];
+  vm.runInNewContext(scheduler,{
+    $argument:args,Date:{now:()=>now},console:{log:v=>log=v},
+    $persistentStore:{read:k=>store[k],write:(v,k)=>{store[k]=v;return true}},
+    $config:{
+      getSubPolicies(g,cb){lists++;cb(JSON.stringify(names.map(name=>({type:'node',name}))))},
+      getSelectedPolicy(){return changed && lists>1 ? names[2] : current},
+      setSelectPolicy(g,n){assert.equal(g,'CFISSmart');selected.push(n);return true}
+    },
+    $httpClient:{get(o,cb){
+      const t=ms[names.indexOf(o.node)];
+      const fail=unstable && calls.includes(o.node);
+      calls.push(o.node);
+      tasks.push({at:now+t,fn:()=>cb(null,{status:fail || !t?503:204})});
+    }},
+    setTimeout(fn,delay){if(delay===10000)tasks.push({at:now+delay,fn});return 1},
+    clearTimeout(){},$done(){done++}
+  },{timeout:500});
+  while(tasks.length){const t=tasks.sort((a,b)=>a.at-b.at).shift();now=t.at;t.fn()}
+  assert.equal(done,1);
+  return {calls,selected,log};
+}
+test('confirm winner then reuse, network change forces comparison',()=>{
+  const store={};
+  assert.deepEqual(check({store}).selected,[names[1]]);
+  assert.equal(check({store,current:names[1]}).calls.length,1);
+  assert.equal(check({store,current:names[1],args:'network'}).calls.length,4);
+});
+test('failures, recheck failure, tolerance and manual changes do not switch',()=>{
+  for(const opts of [{ms:[0,0,0]},{unstable:true},{ms:[150,100,400]},{changed:true}])
+    assert.deepEqual(check(opts).selected,[]);
 });

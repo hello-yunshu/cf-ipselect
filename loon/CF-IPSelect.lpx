@@ -1,10 +1,23 @@
 #!name=CF-IPSelect
-#!desc=为指定域名的 WS + TLS 节点生成 IPv4 候选，配合 URL-Test 使用。仅支持 Loon 原生纯节点列表。
+#!desc=订阅刷新时生成 IPv4 候选。来源可多选。测速请使用 CFISAuto 或配套调度插件。
 #!type=parser
 #!author=hello-yunshu
 [Argument]
 domain = input,,type=string,tag=节点服务器域名
-limit = select,4,2,6,8,type=number,tag=最多候选数
-source = select,dns,dustinwin,cmcc,cucc,ctcc,type=string,tag=附加来源（dns 仅用域名解析）
+mode = select,智能,节能,性能,自定义,tag=候选预设,desc=智能 8 个 · 节能 4 个 · 性能 12 个
+official = switch,false,tag=来源 · 官方 IPv4 网段抽样
+dustinwin = switch,false,tag=来源 · DustinWin 综合
+cmcc = switch,false,tag=来源 · 中国移动
+cucc = switch,false,tag=来源 · 中国联通
+ctcc = switch,false,tag=来源 · 中国电信
+ipdb = switch,false,tag=来源 · IPDB BestCF
+lancelot = switch,false,tag=来源 · LancelotRar
+svip = switch,false,tag=来源 · svip-s
+limit = select,8,2,4,6,12,16,type=number,tag=高级 · 自定义候选数
+poolHours = select,3,1,6,12,type=number,tag=高级 · 自定义轮换周期（小时）
+cacheHours = select,6,3,12,24,type=number,tag=高级 · 自定义来源缓存（小时）
+timeout = select,2500,1500,3000,4000,type=number,tag=高级 · 来源超时（毫秒）
+parallel = select,3,1,2,4,type=number,tag=高级 · 来源并发
+stale = select,72,0,24,48,type=number,tag=高级 · 失败时缓存最大年龄（小时）
 [Script]
-generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.1.0/loon/parser.js", {${domain}, ${limit}, ${source}}) with tag="CF-IPSelect"
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.2.0/loon/parser.js", {${domain},${mode},${official},${dustinwin},${cmcc},${cucc},${ctcc},${ipdb},${lancelot},${svip},${limit},${poolHours},${cacheHours},${timeout},${parallel},${stale}}) with tag="CF-IPSelect", timeout=12

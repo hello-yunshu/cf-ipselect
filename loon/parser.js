@@ -4,8 +4,6 @@
   const input = $resource;
   const opts = $argument || {};
   const domain = String(opts.domain || '').trim().toLowerCase();
-  const limit = [2,4,6,8].includes(Number(opts.limit)) ? Number(opts.limit) : 4;
-  const files = {dustinwin:'bestcf', cmcc:'cmcc', cucc:'cucc', ctcc:'ctcc'};
   // https://www.cloudflare.com/ips-v4 . Unknown ranges are excluded.
   const ranges = ['173.245.48.0/20','103.21.244.0/22','103.22.200.0/22',
     '103.31.4.0/22','141.101.64.0/18','108.162.192.0/18','190.93.240.0/20',
@@ -40,34 +38,117 @@
     || /skip-cert-verify/i.test(tail) && field('skip-cert-verify')!=='false'
     || /(?:reality|insecure|[\r\n])|["'][^"']*,[^"']*["']/i.test(tail)) return $done(input);
 
-  const pool=[];
-  function add(ip) {
-    if(pool.length<limit && allowed(ip) && !pool.includes(ip)) pool.push(ip);
-  }
-  let finished=false;
+  const pick = (key,values) => values.includes(Number(opts[key])) ? Number(opts[key]) : values[0];
+  const presets = {智能:[8,3,6],节能:[4,6,12],性能:[12,1,3]};
+  const [limit,rotation,ttl] = opts.mode==='自定义' || !opts.mode ?
+    [pick('limit',[8,2,4,6,12,16]),pick('poolHours',[3,1,6,12]),pick('cacheHours',[6,3,12,24])] :
+    presets[opts.mode] || presets.智能;
+  const timeout=pick('timeout',[2500,1500,3000,4000]);
+  const concurrency=pick('parallel',[3,1,2,4]);
+  const stale=pick('stale',[72,0,24,48]);
+  const raw='https://raw.githubusercontent.com/';
+  const dw=raw+'DustinWin/BestCF/bestcf/';
+  const sources={
+    dustinwin:dw+'bestcf-ip.txt',cmcc:dw+'cmcc-ip.txt',cucc:dw+'cucc-ip.txt',ctcc:dw+'ctcc-ip.txt',
+    ipdb:'https://ipdb.api.030101.xyz/?type=bestcfv4',
+    lancelot:raw+'LancelotRar/best-cf-ips/main/best-cf-ip-scanned-top100.txt',
+    svip:raw+'svip-s/cloudflare_ip/main/best_ips.txt'
+  };
+  const enabled=k=>opts[k]===true || opts[k]==='true' || (opts[k]==null && opts.source===k);
+  const queue=Object.keys(sources).filter(enabled);
+  const now=Date.now(), hour=3600000, epoch=Math.floor(now/(rotation*hour));
+  const groups=[];
+  let finished=false, timer;
   function publish(){
-    if(finished) return;
+    if(finished)return;
     finished=true;
+    if(timer)clearTimeout(timer);
+    const pool=[];
+    // Round robin, DNS first. Do not let the fastest HTTP response win every slot.
+    for(let i=0;i<64 && pool.length<limit;i++){
+      for(const g of groups){
+        if(!g)continue;
+        while(g.length && pool.includes(g[0]))g.shift();
+        if(g.length)pool.push(g.shift());
+        if(pool.length===limit)break;
+      }
+    }
     const nodes=pool.map(ip=>'CFIS-'+domain+'-'+ip+' = '+prefix+ip+tail);
     $done(nodes.length ? input.trimEnd()+'\n'+nodes.join('\n')+'\n' : input);
   }
-  // Never redirect a non-CF endpoint solely on a third-party recommendation.
-  try {
-    $dns.query({domain,host:domain,type:'A',timeout:2000},(err,r)=>{
-      if(err || !r || !Array.isArray(r.answers)) return publish();
-      const ips=r.answers.filter(a=>a.type==='A').map(a=>a.value);
-      if(!ips.length || !ips.every(allowed)) return publish();
-      ips.forEach(add);
-      if(pool.length>=limit || !Object.prototype.hasOwnProperty.call(files,opts.source)) return publish();
-      const url='https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/'+files[opts.source]+'-ip.txt';
-      try {
-        $httpClient.get({url,timeout:2500,node:'DIRECT',insecure:false,
-          'auto-cookie':false,'auto-redirect':false},(e,res,b)=>{
-          if(!e && res && res.status===200 && typeof b==='string' && b.length<=65536)
-            b.split(/\r?\n/).slice(0,512).forEach(line=>add(line.split('#')[0].trim()));
-          publish();
-        });
-      } catch(e){publish();}
+  function rotate(ips){
+    const start=ips.length>limit ? (epoch*limit)%ips.length : 0;
+    return ips.slice(start).concat(ips.slice(0,start));
+  }
+  function sample(){
+    return ranges.map((_,i)=>{
+      const [base,bits]=ranges[(epoch+i)%ranges.length].split('/');
+      const n=number(base)+1+((epoch*7919+i*101)% (2**(32-bits)-2));
+      return [24,16,8,0].map(s=>(n>>>s)&255).join('.');
     });
-  } catch(e){publish();}
+  }
+  function fetchSources(){
+    const offset=groups.length;
+    let next=0,active=0;
+    function pump(){
+      if(finished)return;
+      while(active<concurrency && next<queue.length){
+        const index=next++, id=queue[index], key='cfis.v2.'+id;
+        let cached=[], age=Infinity;
+        try{
+          const data=JSON.parse($persistentStore.read(key));
+          if(data && Array.isArray(data.ips) && Number.isFinite(data.at) && data.at<=now){
+            cached=data.ips.slice(0,64).filter(ip=>typeof ip==='string' && allowed(ip));
+            age=(now-data.at)/hour;
+          }
+        }catch(_){}
+        if(cached.length && age<ttl){
+          groups[offset+index]=rotate(cached);
+          continue;
+        }
+        if(cached.length && age<stale)groups[offset+index]=rotate(cached);
+        active++;
+        let returned=false;
+        function receive(e,res,b){
+          if(finished || returned)return;
+          returned=true;
+          if(!e && res && res.status===200 && typeof b==='string' && b.length<=65536){
+            const ips=[];
+            for(const line of b.split(/\r?\n/,512)){
+              const ip=line.split('#')[0].trim();
+              if(allowed(ip) && !ips.includes(ip))ips.push(ip);
+              if(ips.length===64)break;
+            }
+            if(ips.length){
+              try{$persistentStore.write(JSON.stringify({at:now,ips}),key);}catch(_){}
+              groups[offset+index]=rotate(ips);
+            }
+          }
+          active--;
+          pump();
+        }
+        try{
+          $httpClient.get({url:sources[id],timeout,node:'DIRECT',insecure:false,
+            'auto-cookie':false,'auto-redirect':false},receive);
+        }catch(e){receive(e);}
+      }
+      if(!active)publish();
+    }
+    pump();
+  }
+  if(typeof setTimeout==='function')timer=setTimeout(publish,7200);
+  function resolve(retry){
+   try{
+    $dns.query({domain,host:domain,type:'A',timeout:2000},(err,r)=>{
+      if(finished)return;
+      if(err || !r || !Array.isArray(r.answers) || !r.answers.length)return retry ? resolve(false) : publish();
+      const ips=r.answers.filter(a=>a.type==='A').map(a=>a.value);
+      if(!ips.length || !ips.every(allowed))return publish();
+      groups.push([...new Set(ips)].sort());
+      if(enabled('official'))groups.push(sample());
+      fetchSources();
+    });
+   }catch(e){publish();}
+  }
+  resolve(true);
 })();
