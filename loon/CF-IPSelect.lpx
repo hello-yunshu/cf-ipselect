@@ -1,0 +1,10 @@
+#!name=CF-IPSelect
+#!desc=为指定域名的 WS + TLS 节点生成 IPv4 候选，配合 URL-Test 使用。仅支持 Loon 原生纯节点列表。
+#!type=parser
+#!author=hello-yunshu
+[Argument]
+domain = input,,type=string,tag=节点服务器域名
+limit = select,4,2,6,8,type=number,tag=最多候选数
+source = select,dns,dustinwin,cmcc,cucc,ctcc,type=string,tag=附加来源（dns 仅用域名解析）
+[Script]
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.1.0/loon/parser.js", {${domain}, ${limit}, ${source}}) with tag="CF-IPSelect"

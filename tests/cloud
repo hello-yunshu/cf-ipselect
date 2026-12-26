@@ -1,0 +1,1 @@
+Fixture = vmess,speed.cloudflare.com,443,aes-128-gcm,"00000000-0000-4000-8000-000000000001",transport=ws,path=/,host=speed.cloudflare.com,over-tls=true,tls-name=speed.cloudflare.com,skip-cert-verify=false
