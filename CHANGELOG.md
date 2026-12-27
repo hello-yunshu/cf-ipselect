@@ -1,3 +1,19 @@
+## v1.0.0 · 首个正式版
+
+支持最多 3 个域名，每个域名保留 1～3 个通过复测的 Cloudflare IPv4 地址。支持切换网络后重测、定时预测速、故障复查和最近 20 次解析记录。
+
+1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv1.0.0%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
+
+**已有独立订阅** 可直接跳过第 1 步。升级后只保留一个 Host 插件，检查绑定并刷新。新版兼容旧版 `cfis` 文件。
+
+「使用第三方 IP」和「切换网络后重测」默认开启。候选不足时直连 GitHub 下载 DustinWin BestCF 列表。定时预测速、Fake-IP 回退和通知默认关闭。
+
+后台任务需要 Loon 脚本总开关。Host 在独立订阅刷新时应用，后台测速不会主动刷新订阅。Loon 自动刷新周期和长期锁屏调度仍待观察。
+
+[安装指南](https://github.com/hello-yunshu/cf-ipselect#readme) · [固定版插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v1.0.0/loon/CF-IPSelect-Host.lpx) · [状态脚本](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v1.0.0/loon/status.js)
+
 ## v0.8.6 · 默认开启第三方 IP 和换网重测
 
 1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。

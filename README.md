@@ -6,17 +6,17 @@
 
 **云云朮** · [GitHub](https://github.com/hello-yunshu) · [X @yunyunyshu](https://x.com/yunyunyshu) · [反馈问题](https://github.com/hello-yunshu/cf-ipselect/issues)
 
-## 首次安装 · v0.8.6
+## 首次安装 · v1.0.0 正式版
 
 **请先导入公共订阅，再安装插件。** 所有人共用同一个订阅地址。文件只含一个本机占位节点，个人域名和测速结果不会写入公共订阅。
 
 1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
-2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.6%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv1.0.0%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
 3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
 
 **已有独立订阅** 可直接跳过第 1 步。升级后只保留一个 Host 插件，检查绑定并刷新。新版兼容旧版 `cfis` 文件。
 
-**导入页打不开？** 长按 [公共订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt) 或 [插件文件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.6/loon/CF-IPSelect-Host.lpx)，复制链接后粘贴到 Loon 对应的添加页面。
+**导入页打不开？** 长按 [公共订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt) 或 [插件文件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v1.0.0/loon/CF-IPSelect-Host.lpx)，复制链接后粘贴到 Loon 对应的添加页面。
 
 订阅刷新时应用 Host，后台预测速仅更新缓存。基础功能无需 MCP、快捷指令或脚本总开关。
 
@@ -26,7 +26,7 @@
 
 固定版只更新同一版本的资源。长期地址在 Loon 更新插件时读取主分支，可能包含尚未发布的改动。只选一种安装方式。更换地址前记下参数，保留独立订阅。刷新订阅只触发测速和映射，不能升级插件。插件不会主动检查或安装新版本，Loon 自动更新周期未确认。
 
-v0.8.6 起「使用第三方 IP」和「切换网络后重测」默认开启。候选不足时直连 GitHub 下载 DustinWin BestCF 列表，请求不携带节点域名，来源可以看到出口 IP。换网重测需要 Loon 脚本总开关，开启后也会影响其他脚本。定时预测速、Fake-IP 回退和提醒仍默认关闭。升级时已有设置可能保留。
+「使用第三方 IP」和「切换网络后重测」默认开启。候选不足时直连 GitHub 下载 DustinWin BestCF 列表，请求不携带节点域名，来源可以看到出口 IP。换网重测需要 Loon 脚本总开关，开启后也会影响其他脚本。定时预测速、Fake-IP 回退和提醒仍默认关闭。升级时已有设置可能保留。
 
 ## 查看最近 20 次订阅解析
 
