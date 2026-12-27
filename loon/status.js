@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Read-only diagnostic. Run locally with a domain as the script argument.
 (function(){
-  const arg=typeof $argument==='undefined'?'':$argument;
+  let arg=typeof $argument==='undefined'?'':$argument;
+  if(typeof arg==='string' && arg.trim().startsWith('{')){
+    try{arg=JSON.parse(arg);}catch(_){arg=null;}
+  }
   const domain=String(typeof arg==='string'?arg:(arg && arg.domain)||'').trim().toLowerCase();
   if(!/^[a-z0-9.-]{1,253}$/.test(domain)){
     console.log('请提供优选域名');
@@ -41,10 +44,28 @@
   const lines=[];
   if(history.length){
     lines.push('订阅解析 '+history.length+' 次 · 设备本地时间 · 含手动刷新和预览');
+    // Only a trusted runtime observation can establish a session boundary.
+    const start=arg && arg.startedAt;
+    const known=Number.isSafeInteger(start) && start>=1000000000000 && start<=Date.now();
+    if(known)lines.push('本次 Loon 启动 '+stamp(start));
+    const gaps=[];
+    history.forEach((e,i)=>{
+      const older=history[i+1];
+      if(older && (!known || older.time>=start) && e.time>older.time)
+        gaps.push(e.time-older.time);
+    });
+    gaps.sort((a,b)=>a-b);
+    const mid=Math.floor(gaps.length/2);
+    const median=gaps.length>=4?(gaps[mid]+gaps[gaps.length-1-mid])/2:null;
+    if(median)lines.push('观察间隔中位数 '+duration(median)+'（不代表自动更新周期）');
     history.forEach((e,i)=>{
       const older=history[i+1];
       const gap=older?' 距上次 '+duration(e.time-older.time):'';
-      lines.push(stamp(e.time)+gap+' 订阅解析'+result(e));
+      let note='';
+      if(known && e.time<start)note=' [本次启动前]';
+      else if(known && older && older.time<start)note=' [跨本次启动，不计入统计]';
+      else if(median && older && e.time-older.time>median*2)note=' [间隔偏长，原因未知]';
+      lines.push(stamp(e.time)+gap+note+' 订阅解析'+result(e));
     });
   }
   events.sort((a,b)=>b.time-a.time).forEach(e=>lines.push(e.line));

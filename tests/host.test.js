@@ -352,3 +352,20 @@ test('history recovers from corruption and reports elapsed time and failures rea
  assert.match(logs[0],/距上次 01:00:00.*未选出地址/);
  assert.equal(JSON.stringify(store),before);
 });
+test('status excludes gaps across a known start, never infers downtime from gaps',()=>{
+ const source=require('node:fs').readFileSync('loon/status.js','utf8');
+ const start=1700000000000;
+ const events=[-7200,30,90,150,210,270,870].map(s=>({time:start+1000*s}));
+ function report(arg){
+   const logs=[];
+   vm.runInNewContext(source,{$argument:arg,$persistentStore:{read:k=>k.startsWith('cfis.history.')?JSON.stringify(events):null},
+     console:{log:s=>logs.push(s)},$done(){},Date});
+   return logs[0];
+ }
+ const result=report(JSON.stringify({domain:'edge.example.com',startedAt:start}));
+ assert.match(result,/跨本次启动，不计入统计/);
+ assert.match(result,/中位数 00:01:00/);
+ assert.equal(result.split('间隔偏长').length,2);
+ assert.doesNotMatch(report('edge.example.com'),/跨本次启动/);
+ assert.doesNotMatch(report({domain:'edge.example.com',startedAt:1700000000}),/跨本次启动/);
+});
