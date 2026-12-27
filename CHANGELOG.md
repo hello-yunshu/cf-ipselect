@@ -1,3 +1,9 @@
+## v0.6.3 · 网络缓存隔离
+
+[安装插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.3/loon/CF-IPSelect-Host.lpx)，继续使用原有独立订阅或绑定 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。仅保留一个 Host 插件。映射仍在订阅刷新时应用。
+
+优选缓存按 Loon 提供的 ssid 标识分开，换网后不沿用上一网络的 80 毫秒优先权。写入结果前再次核对网络。只保存本地数字摘要，不保存网络名称。相同名称或无法识别的网络可能共用缓存，建议开启网络变化重测。已验证 iPhone 真实测速和模拟标识切换，未实测蜂窝切换。
+
 ## v0.6.2 · 优先选择响应稳定的 IP
 
 [安装 Host 插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.2/loon/CF-IPSelect-Host.lpx) 后填写域名，沿用现有独立订阅或绑定 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。仅保留一份 Host 插件。映射仍在订阅刷新时应用。

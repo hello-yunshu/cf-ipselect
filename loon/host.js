@@ -31,7 +31,20 @@
   try{old=JSON.parse($persistentStore.read(key))||{};}catch(_){}
   if(!(old.at<=Date.now() && Date.now()-old.at<86400000 && allowed(old.ip)))old={};
   // Only the parser publishes Host. Background jobs never overwrite its DNS evidence.
-  const cacheKey=key+'.next.'+size;
+  // Local cache discriminator only. Never persist or send the SSID itself.
+  function networkId(){
+    try{
+      const ssid=JSON.parse($config.getConfig()).ssid;
+      if(typeof ssid!=='string' || !ssid.trim())return 0;
+      let id=5381;
+      for(let i=0;i<ssid.length;i++)id=(Math.imul(id,33)^ssid.charCodeAt(i))>>>0;
+      return id||1;
+    }catch(_){return 0;}
+  }
+  const net=networkId();
+  // Bound persistent storage even on devices that join many networks.
+  const cacheKey=key+'.next.'+size+'.'+(net%16);
+  const prior=old.net===net?old.ip:undefined;
   const interval=([15,30,60,180,360,720,1440].includes(+opts.minutes)?+opts.minutes:60)*60000;
   const changed=background && opts.network===true && opts.timer===undefined;
   // Network changes invalidate in-flight work across presets for this hostname.
@@ -47,7 +60,7 @@
   }
   let next={};
   try{next=JSON.parse($persistentStore.read(cacheKey))||{};}catch(_){}
-  const fresh=next.epoch===epoch && next.measured<=Date.now() && Date.now()-next.measured<interval;
+  const fresh=next.net===net && next.epoch===epoch && next.measured<=Date.now() && Date.now()-next.measured<interval;
   if(background){
     if(!changed && (opts.timer!==true || fresh))return $done();
     if(changed){try{$persistentStore.write('',cacheKey);}catch(_){return $done();}}
@@ -61,7 +74,7 @@
     if(closed)return;
     closed=true;
     clearTimeout(timer);
-    if(!current())return background?$done():$done(marker);
+    if(!current() || networkId()!==net)return background?$done():$done(marker);
     // Record parser execution separately from the age of DNS evidence.
     const event=background?(changed?'network':'timer'):'parser';
     try{
@@ -70,13 +83,13 @@
     }catch(_){}
     if(background){
       if(ip && pool.includes(ip)){
-        try{$persistentStore.write(JSON.stringify({epoch,measured:Date.now(),ip,dns,ms:latency(ip)}),cacheKey);}catch(_){}
+        try{$persistentStore.write(JSON.stringify({net,epoch,measured:Date.now(),ip,dns,ms:latency(ip)}),cacheKey);}catch(_){}
       }
       return $done();
     }
     if(ip && pool.includes(ip)){
-      if(cached){try{$persistentStore.write(JSON.stringify({epoch,measured:next.measured}),cacheKey);}catch(_){}}
-      try{$persistentStore.write(JSON.stringify({at:validatedAt,ip,dns}),key);}catch(_){}
+      if(cached){try{$persistentStore.write(JSON.stringify({net,epoch,measured:next.measured}),cacheKey);}catch(_){}}
+      try{$persistentStore.write(JSON.stringify({net,at:validatedAt,ip,dns}),key);}catch(_){}
       return $done('[Host]\n'+domain+' = '+ip+'\n'+marker);
     }
     $done(marker);
@@ -112,8 +125,8 @@
       }
       if(active)return;
       // The slower of two samples determines rank. The first is a lower bound.
-      const cost=x=>x.t-(x.ip===old.ip?tolerance:0);
-      const compare=(a,b)=>cost(a)-cost(b) || Number(b.ip===old.ip)-Number(a.ip===old.ip);
+      const cost=x=>x.t-(x.ip===prior?tolerance:0);
+      const compare=(a,b)=>cost(a)-cost(b) || Number(b.ip===prior)-Number(a.ip===prior);
       results.sort(compare);
       function confirm(){
         const candidate=results.shift();
@@ -185,7 +198,7 @@
   function collect(excluded){
     if(closed || !current())return finish(null);
     if(!third)return measure();
-    if(old.ip!==excluded)add(old.ip);
+    if(prior!==excluded)add(prior);
     if(pool.length>=size)return measure();
     $httpClient.get({node:'DIRECT',url:'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/bestcf-ip.txt',
       timeout:2200,insecure:false,'auto-cookie':false,'auto-redirect':false},(err,res,b)=>{

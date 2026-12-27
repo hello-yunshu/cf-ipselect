@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const src=require('node:fs').readFileSync('loon/host.js','utf8');
 const ips=['104.16.1.1','104.16.2.2'];
-function simulate({background=false,opts={},input='cfis',domain='edge.example.com',queries=[],fallback=[],a=ips,third=false,latencies={},fail=false,map=false,store={}}={}){
+function simulate({background=false,opts={},input='cfis',domain='edge.example.com',queries=[],ssid="",fallback=[],a=ips,third=false,latencies={},fail=false,map=false,store={}}={}){
   const calls=[],out=[],tasks=[];
   let time=(store.clock||1000000000)+5000;store.clock=time;
   vm.runInNewContext(src,{
+    $config:{getConfig:()=>JSON.stringify({ssid:typeof ssid==="function"?ssid():ssid})},
     $resource:background?undefined:input,$argument:{...opts,domain,thirdParty:third},
     $persistentStore:{read:k=>store[k],write:(v,k)=>store[k]=v},
     Date:{now:()=>time},setTimeout(fn,t){if(t===8000)tasks.push({at:time+t,cb:fn})},clearTimeout(){},$done:v=>out.push(v),
@@ -175,4 +176,24 @@ test('adaptive confirmations match exhaustive two-sample ranking',()=>{
    assert.equal(latencies[selected.ip].length,0);
    assert.ok(calls.length>=4 && calls.length<=6);
  }
+});
+test('separate predictions across networks without retaining plaintext names',()=>{
+ const store={},opts={timer:true},job={opts,store,background:true};
+ for(const ssid of ['private-home','private-office','']){
+   assert.equal(simulate({...job,ssid}).calls.length,3);
+   assert.equal(simulate({...job,ssid}).calls.length,0);
+ }
+ assert.equal(simulate({store,opts,ssid:'private-home'}).calls.length,0);
+ assert.ok(!JSON.stringify(store).includes('private-'));
+});
+test('network name change during a run prevents publication',()=>{
+ let n=0;
+ const out=simulate({ssid:()=>++n===1?'first':'second'});
+ assert.doesNotMatch(out.result,/\[Host\]/);
+});
+test('previous network receives no prior-IP tolerance on new network',()=>{
+ const store={};
+ simulate({store,ssid:'first',a:[ips[0]]});
+ const out=simulate({store,ssid:'second',latencies:{[ips[0]]:[110,110]}});
+ assert.ok(out.result.includes(ips[1]));
 });
