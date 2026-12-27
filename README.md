@@ -6,35 +6,23 @@
 
 **云云朮** · [GitHub](https://github.com/hello-yunshu) · [X @yunyunyshu](https://x.com/yunyunyshu) · [反馈问题](https://github.com/hello-yunshu/cf-ipselect/issues)
 
-## 首次安装 · v0.8.4
+## 首次安装 · v0.8.5
 
 **请先导入公共订阅，再安装插件。** 所有人共用同一个订阅地址。文件只含一个本机占位节点，个人域名和测速结果不会写入公共订阅。
 
 1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
-2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.4%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.5%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
 3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
 
 **已有独立订阅** 可直接跳过第 1 步。升级后只保留一个 Host 插件，检查绑定并刷新。新版兼容旧版 `cfis` 文件。
 
-**点击导入后出现空白页？** 复制下方地址，分别粘贴到 Loon 的节点订阅和插件添加页。
-
-公共订阅地址
-
-```text
-https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt
-```
-
-插件地址
-
-```text
-https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/loon/CF-IPSelect-Host.lpx
-```
+**导入页打不开？** 长按 [公共订阅](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt) 或 [插件文件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.5/loon/CF-IPSelect-Host.lpx)，复制链接后粘贴到 Loon 对应的添加页面。
 
 订阅刷新时应用 Host，后台预测速仅更新缓存。基础功能无需 MCP、快捷指令或脚本总开关。
 
 ## 查看最近 20 次订阅解析
 
-在 Loon 脚本调试中运行 [status.js](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/loon/status.js)，参数填写一个已配置的域名。脚本只读取本机记录，不发送请求。每个域名最多保存 20 条，包含设备本地时间、相邻启动间隔（时:分:秒）、选中 IP、首项耗时和缓存复用情况。旧版只有最近一次记录，不能补齐历史。
+在 Loon 脚本调试中运行 [status.js](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.5/loon/status.js)，参数填写一个已配置的域名。脚本只读取本机记录，不发送请求。每个域名最多保存 20 条，包含设备本地时间、相邻启动间隔（时:分:秒）、选中 IP、首项耗时和缓存复用情况。旧版只有最近一次记录，不能补齐历史。
 
 手动刷新、自动刷新和预解析均可能触发解析器。后台定时测速和网络切换测速单独显示，不计入解析间隔。下载失败或解析器未运行时没有对应记录。观察自动更新时，请避免手动刷新和预览，间隔只能反映实际执行情况。
 

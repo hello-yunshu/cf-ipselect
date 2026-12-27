@@ -2,8 +2,8 @@
 #!type=parser
 #!homepage=https://github.com/hello-yunshu/cf-ipselect
 #!author=云云朮
-#!icon=https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/assets/cf-ipselect-128.png
-#!desc=在本机为 Cloudflare 域名测速，刷新独立订阅时更新 Host。点「主页」查看安装指南和公共订阅地址。GitHub: https://github.com/hello-yunshu · X: https://x.com/yunyunyshu
+#!icon=https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.5/assets/cf-ipselect-128.png
+#!desc=本机测速，刷新订阅后应用优选 IP。点「主页」查看安装指南。GitHub @hello-yunshu · X @yunyunyshu
 #!tag=IP 优选
 [Argument]
 domain = input,,type=string,tag=节点域名,desc=最多 3 个，用空格分隔。只填域名，不含协议和端口
@@ -16,6 +16,6 @@ minutes = select,60,15,30,180,360,720,1440,type=number,tag=完整测速间隔（
 network = switch,false,tag=切换网络后重测,desc=需开启 Loon 脚本。网络变化 8 秒后开始测速
 remind = switch,false,tag=提醒刷新订阅,desc=后台选出新 IP 时提醒，同一域名和来源组合每 30 分钟最多一次
 [Script]
-generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
-cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${remind},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
-network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${remind},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.5/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
+cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.5/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${remind},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
+network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.5/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${remind},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
