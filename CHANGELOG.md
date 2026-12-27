@@ -1,3 +1,15 @@
+## v0.8.4 · 订阅解析历史
+
+1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.4%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
+
+## 查看最近 20 次订阅解析
+
+在 Loon 脚本调试中运行 [status.js](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.4/loon/status.js)，参数填写一个已配置的域名。脚本只读取本机记录，不发送请求。每个域名最多保存 20 条，包含设备本地时间、相邻启动间隔（时:分:秒）、选中 IP、首项耗时和缓存复用情况。旧版只有最近一次记录，不能补齐历史。
+
+手动刷新、自动刷新和预解析均可能触发解析器。后台定时测速和网络切换测速单独显示，不计入解析间隔。下载失败或解析器未运行时没有对应记录。观察自动更新时，请避免手动刷新和预览，间隔只能反映实际执行情况。
+
 ## v0.8.3 · 修复插件主页
 
 「主页」改为 [GitHub 项目页](https://github.com/hello-yunshu/cf-ipselect)。安装指南保留订阅导入入口，并提供可复制的地址。已安装 v0.8.2 的用户需更换插件地址，原订阅可以继续使用。

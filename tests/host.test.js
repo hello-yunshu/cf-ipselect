@@ -325,3 +325,30 @@ test('refresh notifications stay off by default for all domains',()=>{
  assert.deepEqual(notices,[]);
  assert.match(require('node:fs').readFileSync('loon/CF-IPSelect-Host.lpx','utf8'),/^remind = switch,false,/m);
 });
+test('history caps at 20 per domain across source switches and never counts background jobs',()=>{
+ const store={},domain='a.example.com b.example.com',key='cfis.history.1.';
+ for(let i=0;i<22;i++)simulate({store,domain,third:i%2===0});
+ const a=JSON.parse(store[key+'a.example.com']);
+ assert.equal(a.length,20);
+ assert.equal(a[0].time,store.clock);
+ assert.equal(a[0].third,false);
+ assert.equal(a[1].third,true);
+ assert.deepEqual(a,JSON.parse(store[key+'b.example.com']));
+ const before=store[key+'a.example.com'];
+ simulate({store,domain,background:true,opts:{timer:true}});
+ simulate({store,domain,background:true,opts:{network:true}});
+ simulate({store,domain,input:'foreign'});
+ assert.equal(store[key+'a.example.com'],before);
+});
+test('history recovers from corruption and reports elapsed time and failures read-only',()=>{
+ const key='cfis.history.1.edge.example.com',store={[key]:'{'};
+ simulate({store});
+ store.clock+=3595000;
+ simulate({store,fail:true});
+ const before=JSON.stringify(store),logs=[];
+ vm.runInNewContext(require('node:fs').readFileSync('loon/status.js','utf8'),{
+   $argument:'edge.example.com',$persistentStore:{read:k=>store[k]},
+   console:{log:s=>logs.push(s)},$done(){}});
+ assert.match(logs[0],/距上次 01:00:00.*未选出地址/);
+ assert.equal(JSON.stringify(store),before);
+});

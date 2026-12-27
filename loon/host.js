@@ -32,11 +32,25 @@
   const limit=[2,3].includes(+opts.count)?+opts.count:1;
   let remaining=domains.length,notified=false;
   const rows=[];
+  const started=Date.now();
+  // Timestamp at entry so differences do not include variable measurement latency.
+  function record(domain,result){
+    const key='cfis.history.1.'+domain;
+    let list=[];
+    try{
+      const saved=JSON.parse($persistentStore.read(key));
+      if(Array.isArray(saved))list=saved.filter(x=>x && Number.isFinite(x.time));
+    }catch(_){}
+    list.push({...result,time:started,third:opts.thirdParty===true || opts.thirdParty==='true'});
+    list.sort((a,b)=>b.time-a.time);
+    try{$persistentStore.write(JSON.stringify(list.slice(0,20)),key);}catch(_){}
+  }
   domains.forEach((domain,index)=>{
     let complete=false;
-    run(domain,line=>{
+    run(domain,(line,result)=>{
       if(complete)return;
       complete=true;
+      if(!background)record(domain,result||{skipped:true});
       if(line)rows[index]=line;
       if(--remaining)return;
       if(background)return $done();
@@ -115,8 +129,9 @@
       const ips=ip?[...new Set([ip,...ranked.map(x=>x.ip)])].slice(0,limit):[];
       // Record parser execution separately from the age of DNS evidence.
       const event=background?(changed?'network':'timer'):'parser';
+      const result={ip:ip||null,ips,cached,ms:latency(ip)};
       try{
-        $persistentStore.write(JSON.stringify({time:Date.now(),ip:ip||null,ips,cached,ms:latency(ip)}),
+        $persistentStore.write(JSON.stringify({time:Date.now(),...result}),
           key+'.last.'+event);
       }catch(_){}
       if(background){
@@ -136,9 +151,9 @@
         }
         try{$persistentStore.write(JSON.stringify({net,at:validatedAt,ip,ips,dns}),key);}catch(_){}
         const value=ips.length>1?'"'+ips.join(',')+'"':ip;
-        return done(domain+' = '+value);
+        return done(domain+' = '+value,result);
       }
-      done();
+      done(null,result);
     }
     const timer=setTimeout(()=>finish(winner && winner.ip),changed?20000:12000);
     function add(ip){
