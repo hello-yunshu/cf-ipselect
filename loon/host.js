@@ -58,6 +58,12 @@
     closed=true;
     clearTimeout(timer);
     if(!current())return background?$done():$done(marker);
+    // Record parser execution separately from the age of DNS evidence.
+    const event=background?(changed?'network':'timer'):'parser';
+    try{
+      $persistentStore.write(JSON.stringify({time:Date.now(),ip:ip||null,cached}),
+        key+'.last.'+event);
+    }catch(_){}
     if(background){
       if(ip && pool.includes(ip)){
         try{$persistentStore.write(JSON.stringify({epoch,measured:Date.now(),ip,dns}),cacheKey);}catch(_){}
@@ -77,10 +83,11 @@
   }
   // Cleartext, unauthenticated edge timing only. No user hostname, path or cookies.
   function ping(ip,cb){
+    if(closed || !current())return finish(null);
     const start=Date.now();
     $httpClient.get({node:'DIRECT',url:'http://'+ip+'/cdn-cgi/trace',timeout:1800,
       'auto-cookie':false,'auto-redirect':false,headers:{'Cache-Control':'no-cache'}},(err,r)=>{
-      if(closed)return;
+      if(closed || !current())return finish(null);
       const h=r && r.headers || {};
       const ray=Object.keys(h).some(k=>k.toLowerCase()==='cf-ray' && h[k]);
       cb(!err && ray && [200,403].includes(r.status)?Date.now()-start:Infinity);
@@ -89,6 +96,7 @@
   function measure(){
     if(closed)return;
     if(!current())return finish(null);
+    if(!pool.length)return finish(null);
     const pending=pool.slice(), results=[];
     let active=0;
     function step(){
@@ -119,7 +127,6 @@
       : {domain,timeout:1600};
     $dns.query(query,(e,r)=>{
       if(closed || !current())return finish(null);
-      if(closed)return;
       const a=!e && r && Array.isArray(r.answers)?r.answers.filter(x=>x.type==='A').map(x=>x.value):[];
       if(!a.length)return retry?resolve(false):finish(null);
       if(!doh && opts.doh===true && r.server!=='Host Map' &&
@@ -139,18 +146,38 @@
       if(!background && (opts.timer===true || opts.network===true) && fresh &&
         typeof next.ip==='string' && allowed(next.ip) && (third || dns.includes(next.ip)) &&
         Array.isArray(next.dns) && next.dns.some(x=>dns.includes(x))){
-        pool.push(next.ip);
-        cached=true;
-        return finish(next.ip);
+        const publish=()=>{
+          if(!pool.includes(next.ip))pool.push(next.ip);
+          cached=true;
+          finish(next.ip);
+        };
+        if(Date.now()-next.measured<120000)return publish();
+        return ping(next.ip,t=>{
+          if(isFinite(t))return publish();
+          // Do not repeatedly retry an unreachable cached winner.
+          try{$persistentStore.write('',cacheKey);}catch(_){}
+          const index=pool.indexOf(next.ip);
+          if(index>=0)pool.splice(index,1);
+          collect(next.ip);
+        });
       }
-      if(!third)return measure();
-      add(old.ip);
-      $httpClient.get({node:'DIRECT',url:'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/bestcf-ip.txt',
-        timeout:2200,insecure:false,'auto-cookie':false,'auto-redirect':false},(err,res,b)=>{
-        if(!err && res && res.status===200 && typeof b==='string' && b.length<=65536)
-          b.split(/\r?\n/,256).forEach(line=>add(line.split('#')[0].trim()));
-        measure();
-      });
+      collect();
+    });
+  }
+  function collect(excluded){
+    if(closed || !current())return finish(null);
+    if(!third)return measure();
+    if(old.ip!==excluded)add(old.ip);
+    if(pool.length>=size)return measure();
+    $httpClient.get({node:'DIRECT',url:'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/bestcf-ip.txt',
+      timeout:2200,insecure:false,'auto-cookie':false,'auto-redirect':false},(err,res,b)=>{
+      if(closed || !current())return finish(null);
+      if(!err && res && res.status===200 && typeof b==='string' && b.length<=65536)
+        b.split(/\r?\n/,256).forEach(line=>{
+          const ip=line.split('#')[0].trim();
+          if(ip!==excluded)add(ip);
+        });
+      measure();
     });
   }
   if(changed)setTimeout(()=>resolve(true),8000);else resolve(true);

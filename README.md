@@ -1,5 +1,15 @@
 # CF-IPSelect · Loon
 
+## v0.6.1 · Host 缓存复验预览
+
+[安装插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.1/loon/CF-IPSelect-Host.lpx) 后填写域名，继续绑定原有独立 feed 或使用 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。只保留一个 Host 插件。无需 MCP 或快捷指令即可在订阅刷新时优选。后台预测速不会主动刷新订阅。
+
+- 后台结果满 2 分钟且仍在测速间隔内，应用前重新探测一次。失败后排除该地址并重新比较其余候选。全部失败时不输出 Host。
+- 网络切换事件使旧任务失效后，旧回调不再发起下一次探测。候选池已满时不请求第三方源。
+- 本地按域名和来源开关分别保留最近一次订阅解析、定时测速和网络切换测速结果。可在 Loon 脚本调试中运行 [status.js](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.1/loon/status.js)，参数填写域名。时间为 UTC。记录反映脚本执行，无法区分手动和自动刷新，也不代表系统已经加载映射。
+
+iPhone 隔离验证使用模拟 DNS 和旧地址故障、真实备用地址探测。未验证长期后台更新周期。
+
 ## v0.6.0 · 定向刷新工具预览
 
 继续使用下方 v0.5.2 插件和对应的独立订阅。可选的 [电脑端 Python 工具](tools/README.md) 通过 iPhone Loon MCP 仅刷新指定版本的 CF-IPSelect 订阅，可按间隔运行并检查 Host Map。无需打开脚本总开关即可在刷新时执行解析器。手机独立使用时，Cron 仍只负责预测速。

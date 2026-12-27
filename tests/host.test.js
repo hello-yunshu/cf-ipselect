@@ -12,7 +12,7 @@ function simulate({background=false,opts={},input='cfis',domain='edge.example.co
     $httpClient:{get(o,cb){
       calls.push(o.url);
       if(o.url.startsWith('https:'))return cb(null,{status:200},'127.0.0.1\n104.16.3.3#EU');
-      tasks.push({at:time+(o.url.includes(ips[0])?300:60),cb:()=>cb(fail,{status:403,headers:{'Cf-Ray':'ok'}})});
+      tasks.push({at:time+(o.url.includes(ips[0])?300:60),cb:()=>cb(typeof fail==="function"?fail(o.url):fail,{status:403,headers:{'Cf-Ray':'ok'}})});
     }}
   });
   while(tasks.length){const t=tasks.sort((x,y)=>x.at-y.at).shift();time=t.at;t.cb()}
@@ -94,4 +94,48 @@ test('only opt-in pure Fake-IP uses one explicit Cloudflare DoH query',()=>{
    assert.deepEqual(simulate({a,opts,queries:q,fallback,third:true}).calls,[]);
    assert.equal(q.length,2);
  }
+});
+test('old predicted winner requires a live check and fails over without retrying it',()=>{
+ for(const fail of [false,true,'winner']){
+  const store={},opts={timer:true};
+  simulate({background:true,store,opts});
+  store.clock+=120000;
+  const {result,calls}=simulate({store,opts,fail:fail==='winner'?url=>url.includes(ips[1]):fail});
+  assert.equal(calls.filter(url=>url.includes(ips[1])).length,1);
+  if(fail===true)assert.doesNotMatch(result,/\[Host\]/);
+  else assert.ok(result.includes(fail?ips[0]:ips[1]));
+  if(!fail)assert.equal(calls.length,1);
+ }
+});
+test('a failed single cached candidate finishes without an empty worker queue',()=>{
+ const opt={store:{},opts:{timer:true},a:[ips[0]]};
+ simulate({...opt,background:true});
+ opt.store.clock+=120000;
+ const out=simulate({...opt,fail:true});
+ assert.equal(out.calls.length,1);
+ assert.doesNotMatch(out.result,/\[Host\]/);
+});
+test('parser activity advances without extending Host Map DNS lifetime',()=>{
+ const store={},key='cfis.host.4.edge.example.com.false';
+ simulate({store});
+ const at=JSON.parse(store[key]).at;
+ simulate({store,map:true,a:[ips[1]]});
+ assert.equal(JSON.parse(store[key]).at,at);
+ const event=JSON.parse(store[key+'.last.parser']);
+ assert.ok(event.time>at);
+ assert.equal(event.ip,ips[1]);
+ simulate({store,a:['192.168.1.1']});
+ assert.equal(JSON.parse(store[key+'.last.parser']).ip,null);
+});
+test('read-only status separates parser and measurement events',()=>{
+ const store={},opts={timer:true};
+ simulate({store,opts,background:true});
+ simulate({store,opts});
+ const source=require('node:fs').readFileSync('loon/status.js','utf8');
+ const logs=[];
+ vm.runInNewContext(source,{$argument:'edge.example.com',$persistentStore:{read:k=>store[k]},
+   console:{log:v=>logs.push(v)},$done(){}});
+ assert.match(logs[0],/订阅解析.*缓存复用/);
+ assert.match(logs[0],/定时测速/);
+ assert.doesNotMatch(logs[0],/网络切换测速/);
 });
