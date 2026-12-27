@@ -228,3 +228,18 @@ test('no probe on private DNS and no stale pending address after failed health c
  simulate({...job,fail:true});
  assert.equal(simulate(job).calls.length,3);
 });
+test('plugin homepage and install links target the intended public resources only',()=>{
+ const read=path=>require('node:fs').readFileSync(path,'utf8');
+ const plugin=read('loon/CF-IPSelect-Host.lpx');
+ const root='https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/';
+ const home=plugin.match(/^#!homepage=(.+)$/m)[1];
+ const prefix='https://www.nsloon.com/openloon/import?';
+ assert.equal(home,prefix+'nodelist='+encodeURIComponent(root+'v0.5.2/loon/feed.txt'));
+ assert.equal(read('loon/feed.txt').trim(),'cfis');
+ const version=plugin.match(/cf-ipselect\/(v[\d.]+)\/loon\/host.js/)[1];
+ const install=prefix+'plugin='+encodeURIComponent(root+version+'/loon/CF-IPSelect-Host.lpx');
+ for(const path of ['README.md','CHANGELOG.md']){
+   assert.ok(read(path).slice(0,1000).includes(install));
+   assert.ok(read(path).slice(0,1000).includes(home));
+ }
+});

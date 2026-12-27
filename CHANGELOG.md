@@ -1,3 +1,15 @@
+## v0.7.0 · 从插件主页添加订阅
+
+[① 在 Loon 安装插件](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.0%2Floon%2FCF-IPSelect-Host.lpx)　 [② 添加优选订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.5.2%2Floon%2Ffeed.txt)
+
+1. 打开 **CF-IPSelect Host**，填写节点服务器域名并保存。
+2. 新用户点击插件详情的 **主页**，或在 iPhone 上点上方「② 添加优选订阅」。确认地址以 `/v0.5.2/loon/feed.txt` 结尾。这份文件只负责触发解析，插件版本为 v0.7.0。
+3. 在这份独立订阅中选择解析器 **CF-IPSelect Host**，建议命名为「CFIS域名优选」，保存并刷新。请勿将解析器绑定到机场订阅。
+
+**已有「CFIS域名优选」？** 跳过第 2 步。只保留一个 Host 插件，检查原订阅的解析器绑定后刷新即可。
+
+若未跳转或出现空白页，复制 [插件地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.0/loon/CF-IPSelect-Host.lpx) 和 [独立订阅地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt) 分别导入。添加订阅无需 MCP、快捷指令或脚本总开关。后台预测速和订阅刷新仍各自独立。
+
 ## v0.6.4 · 后台故障复查
 
 [安装插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.4/loon/CF-IPSelect-Host.lpx)，继续使用原有独立订阅或绑定 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。仅保留一个 Host 插件。映射仍在订阅刷新时应用。

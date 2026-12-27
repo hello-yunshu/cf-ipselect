@@ -1,6 +1,8 @@
 #!name=CF-IPSelect Host
 #!type=parser
-#!desc=仅用于独立 feed.txt。刷新订阅时按边缘响应时间更新单个域名映射。移除订阅恢复。
+#!homepage=https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.5.2%2Floon%2Ffeed.txt
+#!desc=填写域名并保存。首次使用点「主页」添加订阅，解析器选 CF-IPSelect Host。已有订阅请勿重复添加。
+#!tag=IP 优选
 [Argument]
 domain = input,,type=string,tag=节点服务器域名
 mode = select,智能,节能,性能,tag=优选模式
@@ -10,6 +12,6 @@ timer = switch,false,tag=后台预测速,desc=需开启脚本。智能和性能�
 minutes = select,60,15,30,180,360,720,1440,type=number,tag=测速间隔（分钟）
 network = switch,false,tag=网络变化后预测速
 [Script]
-generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.4/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
-cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.4/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
-network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.4/loon/host.js", {${domain},${mode},${thirdParty},${doh},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.0/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
+cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.0/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
+network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.0/loon/host.js", {${domain},${mode},${thirdParty},${doh},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
