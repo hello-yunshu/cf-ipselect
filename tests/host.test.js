@@ -10,7 +10,7 @@ function simulate({background=false,opts={},notices=[],input='cfis',domain='edge
     $resource:background?undefined:input,$argument:{...opts,domain,thirdParty:third},
     $persistentStore:{read:k=>store[k],write:(v,k)=>store[k]=v},
     Date:{now:()=>time},setTimeout(fn,t){if(t===8000)tasks.push({at:time+t,cb:fn})},clearTimeout(){},$done:v=>out.push(v),
-    $dns:{query(o,cb){queries.push(o);cb(null,{server:o.server||(map?'Host Map':'DNS'),answers:(o.server?fallback:a).map(value=>({value,type:'A'}))})}},
+    $dns:{query(o,cb){queries.push(o);cb(null,{server:o.server||(map?'Host Map':'DNS'),answers:(o.server?fallback:typeof a==="function"?a(o.domain):a).map(value=>({value,type:'A'}))})}},
     $httpClient:{get(o,cb){
       calls.push(o.url);
       if(o.url.startsWith('https:'))return cb(null,{status:200},'127.0.0.1\n104.16.3.3#EU');
@@ -285,4 +285,42 @@ test('notification exceptions do not lose the pending result',()=>{
  const job={opts:{timer:true,remind:true},store:{},notices:{push(){throw Error('unavailable')}}};
  simulate({...job,background:true});
  assert.equal(simulate(job).calls.length,0);
+});
+test('batch deduplicates domains, isolates DNS rejection and preserves input order',()=>{
+ const queries=[];
+ const out=simulate({domain:'A.example.com，a.example.com b.example.com;c.example.com ignored.example.com',
+  opts:{count:2},queries,a:d=>d==='b.example.com'?['10.0.0.1']:d==='c.example.com'?[ips[1]]:ips});
+ assert.deepEqual(queries.map(q=>q.domain),['a.example.com','b.example.com','c.example.com']);
+ assert.ok(out.result.startsWith('[Host]\na.example.com = "104.16.2.2,104.16.1.1"\nc.example.com = 104.16.2.2\n[Proxy]'));
+});
+test('only confirmed IPs are included and fresh cached lists work with Host Map',()=>{
+ const job={store:{},opts:{timer:true,count:3}};
+ const bg=simulate({...job,background:true});
+ assert.equal(bg.calls.length,4);
+ const parsed=simulate(job);
+ assert.equal(parsed.calls.length,0);
+ assert.ok(parsed.result.includes('"104.16.2.2,104.16.1.1"'));
+ const failed=simulate({...job,map:true,fail:u=>u.includes(ips[1])});
+ assert.ok(failed.result.includes(' = '+ips[0]+'\n'));
+ assert.doesNotMatch(failed.result,/104\.16\.2\.2/);
+});
+test('multi-IP cache respects age, number setting and domain isolation',()=>{
+ const job={store:{},opts:{timer:true,count:2,remind:true},domain:'a.example.com b.example.com',notices:[]};
+ simulate({...job,background:true});
+ assert.equal(job.notices.length,1);
+ job.store.clock+=120000;
+ assert.equal(simulate(job).calls.length,8);
+ simulate({...job,background:true,opts:{...job.opts,network:true,timer:undefined}});
+ assert.ok(!simulate({...job,opts:{timer:true}}).result.includes('"'));
+});
+test('three confirmed addresses are ordered by their worse sample',()=>{
+ const out=simulate({opts:{count:3},a:[...ips,'104.16.3.3'],latencies:{[ips[0]]:[10,400],[ips[1]]:[50,50],'104.16.3.3':[100,110]}});
+ assert.equal(out.calls.length,6);
+ assert.ok(out.result.includes('"104.16.2.2,104.16.3.3,104.16.1.1"'));
+});
+test('refresh notifications stay off by default for all domains',()=>{
+ const notices=[];
+ simulate({domain:'a.example.com b.example.com',notices,opts:{timer:true},background:true});
+ assert.deepEqual(notices,[]);
+ assert.match(require('node:fs').readFileSync('loon/CF-IPSelect-Host.lpx','utf8'),/^remind = switch,false,/m);
 });

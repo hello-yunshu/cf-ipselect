@@ -1,3 +1,25 @@
+## v0.8.1 · 多域名和多 IP
+
+**请先导入公共订阅，再安装插件。** 所有人共用同一个订阅地址。文件只含一个本机占位节点，个人域名和测速结果不会写入公共订阅。
+
+1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.1%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
+
+**已有独立订阅** 可直接跳过第 1 步。升级后只保留一个 Host 插件，检查绑定并刷新。新版兼容旧版 `cfis` 文件。
+
+若未自动打开 Loon，可复制[公共订阅地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt)和[插件地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.1/loon/CF-IPSelect-Host.lpx)依次导入。先导入订阅需要使用 v0.7.1 的地址。
+
+订阅刷新时应用 Host，后台预测速仅更新缓存。基础功能无需 MCP、快捷指令或脚本总开关。
+
+## 多域名与多 IP
+
+域名栏可填 `a.example.com b.example.com`，支持空格、逗号或分号，忽略重复项，最多取前 3 个有效域名。每个域名独立检查 DNS、测速和缓存，失败的域名不输出映射。每次解析最多 3 个并行边缘探测，多域名时可能更早耗尽时间预算。
+
+「每个域名的 IP 数量」默认 1，可选 2 或 3。只列出通过复测的 IPv4，数量不足时按实际结果输出，首项为优选地址。多 IP 缓存满两分钟后重新比较。状态脚本的耗时对应首项。[Loon 对多地址的处理](https://nsloon.app/docs/DNS/hostmap/)取决于连接方式，不保证自动轮换或故障切换。
+
+「提醒刷新订阅」默认关闭。一次后台批次最多发出一条通知。域名和地址不会出现在通知中。
+
 ## v0.8.0 · 测速调度与提醒
 
 **请先导入公共订阅，再安装插件。** 所有人共用同一个订阅地址。文件只含一个本机占位节点，个人域名和测速结果不会写入公共订阅。
