@@ -235,13 +235,14 @@ test('plugin homepage and install links target the intended public resources onl
  const root='https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/';
  const home=plugin.match(/^#!homepage=(.+)$/m)[1];
  const prefix='https://www.nsloon.com/openloon/import?';
- assert.equal(home,prefix+'nodelist='+encodeURIComponent(root+'v0.7.1/loon/feed.txt'));
- assert.ok(read('README.md').indexOf(home)<read('README.md').indexOf('import?plugin='));
+ assert.equal(home,'https://github.com/hello-yunshu/cf-ipselect');
+ const feed=prefix+'nodelist='+encodeURIComponent(root+'v0.7.1/loon/feed.txt');
+ assert.ok(read('README.md').indexOf(feed)<read('README.md').indexOf('import?plugin='));
  const version=plugin.match(/cf-ipselect\/(v[\d.]+)\/loon\/host.js/)[1];
  const install=prefix+'plugin='+encodeURIComponent(root+version+'/loon/CF-IPSelect-Host.lpx');
  for(const path of ['README.md','CHANGELOG.md']){
    assert.ok(read(path).slice(0,1000).includes(install));
-   assert.ok(read(path).slice(0,1000).includes(home));
+   assert.ok(read(path).slice(0,1000).includes(feed));
  }
 });
 test('public feed works before setup and only the exact template is converted',()=>{
