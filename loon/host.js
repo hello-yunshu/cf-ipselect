@@ -226,9 +226,20 @@
         if(doh && r.server!==query.server)return finish(null);
         if(!a.every(allowed))return finish(null);
         // Never treat a previous mapping as fresh DNS authority.
-        if(r.server==='Host Map' && (!Array.isArray(old.dns) || !a.every(ip=>ip===old.ip || (Array.isArray(old.ips) && old.ips.includes(ip)))))return finish(null);
-        dns=r.server==='Host Map'?old.dns.filter(allowed):a;
-        if(r.server==='Host Map')validatedAt=old.at;
+        if(r.server==='Host Map'){
+          // A source switch changes the cache key. Only reuse original DNS evidence.
+          const matches=x=>x && Array.isArray(x.dns) && x.dns.every(allowed) &&
+            Number.isFinite(x.at) && x.at<=Date.now() && Date.now()-x.at<86400000 &&
+            a.every(ip=>ip===x.ip || (Array.isArray(x.ips) && x.ips.includes(ip)));
+          let evidence=old;
+          if(!matches(evidence)){
+            try{evidence=JSON.parse($persistentStore.read('cfis.host.4.'+domain+'.'+(!third)));}
+            catch(_){return finish(null);}
+          }
+          if(!matches(evidence))return finish(null);
+          dns=evidence.dns;
+          validatedAt=evidence.at;
+        }else dns=a;
         dns=dns.slice(0,size);
         dns.forEach(add);
         if(!pool.length)return finish(null);

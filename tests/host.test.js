@@ -369,3 +369,22 @@ test('status excludes gaps across a known start, never infers downtime from gaps
  assert.doesNotMatch(report('edge.example.com'),/跨本次启动/);
  assert.doesNotMatch(report({domain:'edge.example.com',startedAt:1700000000}),/跨本次启动/);
 });
+test('source switches reuse original DNS without importing third party candidates into DNS-only mode',()=>{
+ const store={};
+ simulate({store});
+ const start=JSON.parse(store['cfis.host.4.edge.example.com.false']).at;
+ const extra='104.16.3.3';
+ const on=simulate({store,map:true,a:[ips[1]],third:true,fail:u=>!u.includes(extra)});
+ assert.ok(on.result.includes(extra));
+ const off=simulate({store,map:true,a:[extra]});
+ assert.ok(off.result.includes(ips[1]));
+ assert.ok(off.calls.every(u=>!u.includes(extra)&&!u.startsWith('https:')));
+ assert.equal(JSON.parse(store['cfis.host.4.edge.example.com.false']).at,start);
+ store.clock+=86400000;
+ assert.deepEqual(simulate({store,map:true,a:[extra]}).calls,[]);
+});
+test('new Host installs default to third-party sources and network events only',()=>{
+ const text=require('node:fs').readFileSync('loon/CF-IPSelect-Host.lpx','utf8');
+ assert.deepEqual([...text.matchAll(/^(\w+) = switch,true,/gm)].map(m=>m[1]),['thirdParty','network']);
+ assert.ok(require('node:fs').readFileSync('README.md','utf8').includes('cf-ipselect/main/loon/CF-IPSelect-Host.lpx'));
+});

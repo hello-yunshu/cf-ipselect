@@ -1,3 +1,17 @@
+## v0.8.6 · 默认开启第三方 IP 和换网重测
+
+1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.6%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
+
+## 插件更新与默认设置
+
+[安装跟随主分支的版本](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fmain%2Floon%2FCF-IPSelect-Host.lpx) · [复制长期插件地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/main/loon/CF-IPSelect-Host.lpx)
+
+固定版只更新同一版本的资源。长期地址在 Loon 更新插件时读取主分支，可能包含尚未发布的改动。只选一种安装方式。更换地址前记下参数，保留独立订阅。刷新订阅只触发测速和映射，不能升级插件。插件不会主动检查或安装新版本，Loon 自动更新周期未确认。
+
+v0.8.6 起「使用第三方 IP」和「切换网络后重测」默认开启。候选不足时直连 GitHub 下载 DustinWin BestCF 列表，请求不携带节点域名，来源可以看到出口 IP。换网重测需要 Loon 脚本总开关，开启后也会影响其他脚本。定时预测速、Fake-IP 回退和提醒仍默认关闭。升级时已有设置可能保留。
+
 ## v0.8.5 · 精简主页链接
 
 [项目主页](https://github.com/hello-yunshu/cf-ipselect) · [作者 GitHub](https://github.com/hello-yunshu) · [X @yunyunyshu](https://x.com/yunyunyshu)
