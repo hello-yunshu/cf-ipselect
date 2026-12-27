@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+  <title>CF-IPSelect</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#123455"/><stop offset="1" stop-color="#08132e"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1="0.2" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#6cfbe1"/><stop offset=".5" stop-color="#17d5da"/><stop offset="1" stop-color="#3682ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#sky)"/>
+  <path fill="url(#cloud)" d="M54 114c5-17 20-28 38-29 13-30 47-43 77-30 19 8 32 25 35 46 19 7 31 24 30 44-1 25-21 45-47 45h-31l45-73-74 55-24-23-20 41H54a9 9 0 0 1 0-18h11l10-20H35a9 9 0 0 1 0-18h50l10-20Z"/>
+  <path fill="#fff" d="M86 177l16-29 24 20 78-64-77 104Z"/>
+  <rect x="28" y="96" width="17" height="18" rx="8.5" fill="#63f1de"/>
+</svg>

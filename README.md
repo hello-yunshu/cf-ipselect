@@ -1,16 +1,22 @@
+<img src="assets/cf-ipselect-128.png" width="84" alt="CF-IPSelect" align="left">
+
 # CF-IPSelect · Loon
 
-## 首次安装 · v0.8.1
+在手机上为 Cloudflare 节点域名测速，刷新独立订阅时更新 Host。无需改动原节点。
+
+**云云朮** · [GitHub](https://github.com/hello-yunshu) · [X @yunyunyshu](https://x.com/yunyunyshu) · [反馈问题](https://github.com/hello-yunshu/cf-ipselect/issues)
+
+## 首次安装 · v0.8.2
 
 **请先导入公共订阅，再安装插件。** 所有人共用同一个订阅地址。文件只含一个本机占位节点，个人域名和测速结果不会写入公共订阅。
 
 1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
-2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.1%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.8.2%2Floon%2FCF-IPSelect-Host.lpx)，填写节点服务器域名并保存，多个域名用空格分隔。
 3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
 
 **已有独立订阅** 可直接跳过第 1 步。升级后只保留一个 Host 插件，检查绑定并刷新。新版兼容旧版 `cfis` 文件。
 
-若未自动打开 Loon，可复制[公共订阅地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt)和[插件地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.1/loon/CF-IPSelect-Host.lpx)依次导入。先导入订阅需要使用 v0.7.1 的地址。
+若未自动打开 Loon，可复制[公共订阅地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt)和[插件地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.2/loon/CF-IPSelect-Host.lpx)依次导入。先导入订阅需要使用 v0.7.1 的地址。
 
 订阅刷新时应用 Host，后台预测速仅更新缓存。基础功能无需 MCP、快捷指令或脚本总开关。
 

@@ -1,19 +1,21 @@
 #!name=CF-IPSelect Host
 #!type=parser
 #!homepage=https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt
-#!desc=先导入公共订阅，再填写域名。回到订阅选择 CF-IPSelect Host 解析器并刷新。缺少订阅时点「主页」添加。
+#!author=云云朮
+#!icon=https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.2/assets/cf-ipselect-128.png
+#!desc=在本机为 Cloudflare 域名测速，刷新优选订阅时更新 Host。首次使用点「主页」添加订阅，解析器选 CF-IPSelect Host。 · GitHub: https://github.com/hello-yunshu · X: https://x.com/yunyunyshu
 #!tag=IP 优选
 [Argument]
-domain = input,,type=string,tag=节点服务器域名,desc=最多 3 个域名，用空格分隔
-count = select,1,2,3,type=number,tag=每个域名的 IP 数量,desc=只输出通过两次探测的地址
-mode = select,智能,节能,性能,tag=优选模式
-thirdParty = switch,false,tag=使用第三方优选 IP
-doh = switch,false,tag=Fake-IP 回退,desc=仅遇到纯 Fake-IP 时将域名交给 Cloudflare DoH 查询一次
-timer = switch,false,tag=后台预测速,desc=需开启脚本。智能和性能模式会额外检查可用性，订阅刷新时应用
-minutes = select,60,15,30,180,360,720,1440,type=number,tag=测速间隔（分钟）
-network = switch,false,tag=网络变化后预测速
-remind = switch,false,tag=提醒刷新订阅,desc=后台测出新 IP 时提醒，最多每 30 分钟一次
+domain = input,,type=string,tag=节点域名,desc=最多 3 个，用空格分隔。只填域名，不含协议和端口
+count = select,1,2,3,type=number,tag=每个域名保留的 IP 数,desc=默认 1 个。仅保留两次探测都成功的地址
+mode = select,智能,节能,性能,tag=优选模式,desc=节能、智能、性能模式分别最多测试 3、6、9 个候选地址
+thirdParty = switch,false,tag=使用第三方 IP,desc=候选不足时从公开列表补充 Cloudflare 地址
+doh = switch,false,tag=Fake-IP 回退,desc=仅当全部 IPv4 为 198.18.0.0/15 时，将域名交给 Cloudflare DoH 查询
+timer = switch,false,tag=定时预测速,desc=需开启 Loon 脚本。每 15 分钟检查一次，刷新订阅时应用结果
+minutes = select,60,15,30,180,360,720,1440,type=number,tag=完整测速间隔（分钟）
+network = switch,false,tag=切换网络后重测,desc=需开启 Loon 脚本。网络变化 8 秒后开始测速
+remind = switch,false,tag=提醒刷新订阅,desc=后台选出新 IP 时提醒，同一域名和来源组合每 30 分钟最多一次
 [Script]
-generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.1/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
-cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.1/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${remind},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
-network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.1/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${remind},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.2/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
+cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.2/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${minutes},${remind},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
+network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.8.2/loon/host.js", {${domain},${count},${mode},${thirdParty},${doh},${remind},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
