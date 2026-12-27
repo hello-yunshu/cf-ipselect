@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const src=require('node:fs').readFileSync('loon/host.js','utf8');
 const ips=['104.16.1.1','104.16.2.2'];
-function simulate({background=false,opts={},input='cfis',domain='edge.example.com',queries=[],ssid="",fallback=[],a=ips,third=false,latencies={},fail=false,map=false,store={}}={}){
+function simulate({background=false,opts={},notices=[],input='cfis',domain='edge.example.com',queries=[],ssid="",fallback=[],a=ips,third=false,latencies={},fail=false,map=false,store={}}={}){
   const calls=[],out=[],tasks=[];
   let time=(store.clock||1000000000)+5000;store.clock=time;
   vm.runInNewContext(src,{
+    $notification:{post:(...args)=>notices.push(args)},
     $config:{getConfig:()=>JSON.stringify({ssid:typeof ssid==="function"?ssid():ssid})},
     $resource:background?undefined:input,$argument:{...opts,domain,thirdParty:third},
     $persistentStore:{read:k=>store[k],write:(v,k)=>store[k]=v},
@@ -252,4 +253,36 @@ test('public feed works before setup and only the exact template is converted',(
  }
  const foreign=feed+'extra = http,127.0.0.1,2\n';
  assert.deepEqual(simulate({input:foreign}),{result:foreign,calls:[]});
+});
+test('a full parser run resets timer deadline without disabling manual comparisons',()=>{
+ const job={store:{},opts:{timer:true,minutes:60}};
+ assert.equal(simulate(job).calls.length,3);
+ assert.equal(simulate({...job,background:true}).calls.length,0);
+ job.store.clock+=900000;
+ assert.equal(simulate({...job,background:true}).calls.length,1);
+ job.store.clock+=2700000;
+ assert.equal(simulate({...job,background:true}).calls.length,3);
+});
+test('pending alerts are opt-in, private and limited across network events',()=>{
+ const job={store:{},notices:[],opts:{network:true},background:true};
+ simulate(job);
+ assert.equal(job.notices.length,0);
+ job.opts.remind=true;
+ simulate(job);
+ simulate(job);
+ assert.equal(job.notices.length,1);
+ assert.doesNotMatch(JSON.stringify(job.notices),/example|104\.16/);
+ job.store.clock+=1800000;
+ simulate({...job,fail:true});
+ assert.equal(job.notices.length,1);
+ simulate({...job,background:false});
+ simulate(job);
+ assert.equal(job.notices.length,1);
+ simulate({...job,a:[ips[0]]});
+ assert.equal(job.notices.length,2);
+});
+test('notification exceptions do not lose the pending result',()=>{
+ const job={opts:{timer:true,remind:true},store:{},notices:{push(){throw Error('unavailable')}}};
+ simulate({...job,background:true});
+ assert.equal(simulate(job).calls.length,0);
 });

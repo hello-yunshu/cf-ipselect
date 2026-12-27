@@ -70,6 +70,17 @@
     if(!changed && (opts.timer!==true || (fresh && !health)))return $done();
     if(changed){try{$persistentStore.write('',cacheKey);}catch(_){return $done();}}
   }
+  const noticeKey=key+'.reminder';
+  function remind(ip){
+    if(opts.remind!==true || !ip || ip===old.ip)return;
+    try{
+      const last=JSON.parse($persistentStore.read(noticeKey)||'{}');
+      const age=Date.now()-last.time;
+      if(age>=0 && age<1800000)return;
+      $notification.post('CF-IPSelect','新优选结果待应用','请刷新独立优选订阅以应用新结果。');
+      $persistentStore.write(JSON.stringify({time:Date.now()}),noticeKey);
+    }catch(_){} // Notifications must not affect measurements or publication.
+  }
   const tolerance=80;
   let cached=false, winner=null;
   function latency(ip){
@@ -88,12 +99,19 @@
     }catch(_){}
     if(background){
       if(ip && pool.includes(ip)){
-        try{$persistentStore.write(JSON.stringify({net,epoch,measured:Date.now(),ip,dns,ms:latency(ip)}),cacheKey);}catch(_){}
+        try{
+          const pending={net,epoch,measured:Date.now(),ip,dns,ms:latency(ip)};
+          if($persistentStore.write(JSON.stringify(pending),cacheKey))remind(ip);
+        }catch(_){}
       }
       return $done();
     }
     if(ip && pool.includes(ip)){
-      if(cached){try{$persistentStore.write(JSON.stringify({net,epoch,measured:next.measured}),cacheKey);}catch(_){}}
+      // A full parser run counts toward the timer interval. Reuse never resets it.
+      if(cached || opts.timer===true){
+        const measured=cached?next.measured:Date.now();
+        try{$persistentStore.write(JSON.stringify({net,epoch,measured}),cacheKey);}catch(_){}
+      }
       try{$persistentStore.write(JSON.stringify({net,at:validatedAt,ip,dns}),key);}catch(_){}
       return $done('[Host]\n'+domain+' = '+ip+'\n'+marker);
     }
