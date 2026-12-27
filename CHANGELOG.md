@@ -1,3 +1,11 @@
+## v0.6.4 · 后台故障复查
+
+[安装插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.4/loon/CF-IPSelect-Host.lpx)，继续使用原有独立订阅或绑定 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。仅保留一个 Host 插件。映射仍在订阅刷新时应用。
+
+包含 v0.6.3 的网络缓存隔离。开启后台预测速且使用智能或性能模式时，Cron 每 15 分钟唤醒。距上次完整测速满 10 分钟但未到下次完整测速时，先验证 DNS，再直连探测待应用的优选地址。没有待应用结果时检查上次发布的地址。探测失败则排除该地址并提前比较其余候选。健康检查不会推迟完整测速。节能模式不额外探测。
+
+这项检查仅反映 HTTP 边缘可达性，无法保证节点业务正常。iPhone 隔离测试采用模拟 DNS、时间和首选故障，真实请求备用地址。未验证长期锁屏调度。
+
 ## v0.6.3 · 网络缓存隔离
 
 [安装插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.3/loon/CF-IPSelect-Host.lpx)，继续使用原有独立订阅或绑定 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。仅保留一个 Host 插件。映射仍在订阅刷新时应用。

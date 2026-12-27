@@ -61,8 +61,11 @@
   let next={};
   try{next=JSON.parse($persistentStore.read(cacheKey))||{};}catch(_){}
   const fresh=next.net===net && next.epoch===epoch && next.measured<=Date.now() && Date.now()-next.measured<interval;
+  // Check the pending winner first; after publication, check the active mapping.
+  const health=background && !changed && fresh && opts.mode!=='节能' &&
+    Date.now()-next.measured>=600000 && (next.ip || prior);
   if(background){
-    if(!changed && (opts.timer!==true || fresh))return $done();
+    if(!changed && (opts.timer!==true || (fresh && !health)))return $done();
     if(changed){try{$persistentStore.write('',cacheKey);}catch(_){return $done();}}
   }
   const tolerance=80;
@@ -168,6 +171,24 @@
       dns=dns.slice(0,size);
       dns.forEach(add);
       if(!pool.length)return finish(null);
+      if(health){
+        const valid=typeof health==='string' && allowed(health) && (third || dns.includes(health)) &&
+          (!next.ip || (Array.isArray(next.dns) && next.dns.some(x=>dns.includes(x))));
+        if(!valid)return collect();
+        return ping(health,t=>{
+          if(isFinite(t)){
+            // Leave the full comparison deadline and the pending result untouched.
+            closed=true;
+            clearTimeout(timer);
+            return $done();
+          }
+          if(networkId()!==net)return finish(null);
+          try{$persistentStore.write('',cacheKey);}catch(_){}
+          const index=pool.indexOf(health);
+          if(index>=0)pool.splice(index,1);
+          collect(health);
+        });
+      }
       if(!background && (opts.timer===true || opts.network===true) && fresh &&
         typeof next.ip==='string' && allowed(next.ip) && (third || dns.includes(next.ip)) &&
         Array.isArray(next.dns) && next.dns.some(x=>dns.includes(x))){

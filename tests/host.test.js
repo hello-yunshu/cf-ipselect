@@ -197,3 +197,34 @@ test('previous network receives no prior-IP tolerance on new network',()=>{
  const out=simulate({store,ssid:'second',latencies:{[ips[0]]:[110,110]}});
  assert.ok(out.result.includes(ips[1]));
 });
+test('timer checks a published address and stages a replacement before the full interval',()=>{
+ const store={},opts={timer:true,minutes:60},job={store,opts,background:true};
+ simulate(job);
+ simulate({store,opts});
+ store.clock+=900000;
+ const map={map:true,a:[ips[1]]};
+ const check=simulate({...job,...map,fail:u=>u.includes(ips[1])});
+ assert.equal(check.calls.length,3);
+ assert.equal(check.calls.filter(u=>u.includes(ips[1])).length,1);
+ const applied=simulate({store,opts,...map});
+ assert.ok(applied.result.includes(ips[0]));
+ assert.equal(applied.calls.length,0);
+});
+test('successful check does not extend the full interval, energy saver skips check',()=>{
+ for(const mode of ['节能','智能','性能']){
+   const job={store:{},opts:{mode,timer:true,minutes:60},background:true};
+   simulate(job);
+   job.store.clock+=900000;
+   assert.equal(simulate(job).calls.length,mode==='节能'?0:1);
+   job.store.clock+=2700000;
+   assert.equal(simulate(job).calls.length,3);
+ }
+});
+test('no probe on private DNS and no stale pending address after failed health check',()=>{
+ const store={},opts={timer:true},job={store,opts,background:true};
+ simulate(job);
+ store.clock+=900000;
+ assert.equal(simulate({...job,a:['10.0.0.1']}).calls.length,0);
+ simulate({...job,fail:true});
+ assert.equal(simulate(job).calls.length,3);
+});
