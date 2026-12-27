@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const src=require('node:fs').readFileSync('loon/host.js','utf8');
 const ips=['104.16.1.1','104.16.2.2'];
-function simulate({background=false,opts={},input='cfis',domain='edge.example.com',queries=[],fallback=[],a=ips,third=false,fail=false,map=false,store={}}={}){
+function simulate({background=false,opts={},input='cfis',domain='edge.example.com',queries=[],fallback=[],a=ips,third=false,latencies={},fail=false,map=false,store={}}={}){
   const calls=[],out=[],tasks=[];
   let time=(store.clock||1000000000)+5000;store.clock=time;
   vm.runInNewContext(src,{
@@ -12,7 +12,7 @@ function simulate({background=false,opts={},input='cfis',domain='edge.example.co
     $httpClient:{get(o,cb){
       calls.push(o.url);
       if(o.url.startsWith('https:'))return cb(null,{status:200},'127.0.0.1\n104.16.3.3#EU');
-      tasks.push({at:time+(o.url.includes(ips[0])?300:60),cb:()=>cb(typeof fail==="function"?fail(o.url):fail,{status:403,headers:{'Cf-Ray':'ok'}})});
+      tasks.push({at:time+(latencies[o.url.split('/')[2]]?.shift() ?? (o.url.includes(ips[0])?300:60)),cb:()=>cb(typeof fail==="function"?fail(o.url):fail,{status:403,headers:{'Cf-Ray':'ok'}})});
     }}
   });
   while(tasks.length){const t=tasks.sort((x,y)=>x.at-y.at).shift();time=t.at;t.cb()}
@@ -138,4 +138,41 @@ test('read-only status separates parser and measurement events',()=>{
  assert.match(logs[0],/订阅解析.*缓存复用/);
  assert.match(logs[0],/定时测速/);
  assert.doesNotMatch(logs[0],/网络切换测速/);
+});
+test('prefer a steady runner-up if the initial winner slows down',()=>{
+ const {result,calls}=simulate({latencies:{[ips[0]]:[30,850],[ips[1]]:[90,100]}});
+ assert.ok(result.includes(ips[1]));
+ assert.equal(calls.length,4);
+});
+test('only confirm potential winners and keep prior within 80 ms',()=>{
+ for(const delay of [160,161]){
+   const store={};
+   simulate({store,a:[ips[0]]});
+   const {result,calls}=simulate({store,latencies:{[ips[0]]:[40,delay],[ips[1]]:[80,80]}});
+   assert.ok(result.includes(delay===160?ips[0]:ips[1]));
+   assert.equal(calls.length,delay===160?3:4);
+ }
+});
+test('a slow cache check starts a fresh comparison',()=>{
+ const store={},opts={timer:true};
+ simulate({store,opts,background:true});
+ store.clock+=120000;
+ const {result}=simulate({store,opts,latencies:{[ips[1]]:[800,810,820]}});
+ assert.ok(result.includes(ips[0]));
+});
+test('adaptive confirmations match exhaustive two-sample ranking',()=>{
+ const a=[...ips,'104.16.3.3'];
+ let seed=17;
+ function sample(){seed=(seed*16807)%2147483647;return seed%900+1;}
+ for(let n=0;n<90;n++){
+   const store={},prior=n%4;
+   if(prior<a.length)simulate({a:[a[prior]],store});
+   const latencies=Object.fromEntries(a.map(ip=>[ip,[sample(),sample()]]));
+   const scores=a.map((ip,i)=>({ip,t:Math.max(...latencies[ip])-(i===prior?80:0)}));
+   const {result,calls}=simulate({a,store,latencies});
+   const selected=scores.find(x=>result.includes(' = '+x.ip+'\n'));
+   assert.equal(selected.t,Math.min(...scores.map(x=>x.t)));
+   assert.equal(latencies[selected.ip].length,0);
+   assert.ok(calls.length>=4 && calls.length<=6);
+ }
 });

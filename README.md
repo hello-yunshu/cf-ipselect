@@ -1,5 +1,13 @@
 # CF-IPSelect · Loon
 
+## v0.6.2 · 优先选择响应稳定的 IP
+
+[安装 Host 插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.2/loon/CF-IPSelect-Host.lpx) 后填写域名，沿用现有独立订阅或绑定 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。仅保留一份 Host 插件。映射仍在订阅刷新时应用。
+
+- 每个入选地址必须通过两次边缘 HTTP 探测，使用两次中较慢的响应时间排名。原地址在 80 毫秒容差内优先。只继续复测仍有机会胜出的候选。若达到脚本内部时限，使用已通过两次探测的最佳结果。
+- 后台缓存满两分钟后，在复验时若比记录慢超过 80 毫秒，重新比较候选。旧缓存没有耗时数据时沿用可达性复验。
+- [本地状态脚本](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.2/loon/status.js) 显示选中地址的响应时间。缓存命中时显示上次测量或单次复验值。此数值不代表下载带宽或实际代理连接延迟。
+
 ## v0.6.1 · Host 缓存复验预览
 
 [安装插件](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.1/loon/CF-IPSelect-Host.lpx) 后填写域名，继续绑定原有独立 feed 或使用 [v0.5.2 feed](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.5.2/loon/feed.txt)。只保留一个 Host 插件。无需 MCP 或快捷指令即可在订阅刷新时优选。后台预测速不会主动刷新订阅。

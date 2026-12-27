@@ -52,7 +52,11 @@
     if(!changed && (opts.timer!==true || fresh))return $done();
     if(changed){try{$persistentStore.write('',cacheKey);}catch(_){return $done();}}
   }
-  let cached=false;
+  const tolerance=80;
+  let cached=false, winner=null;
+  function latency(ip){
+    return winner && winner.ip===ip ? winner.t : undefined;
+  }
   function finish(ip){
     if(closed)return;
     closed=true;
@@ -61,12 +65,12 @@
     // Record parser execution separately from the age of DNS evidence.
     const event=background?(changed?'network':'timer'):'parser';
     try{
-      $persistentStore.write(JSON.stringify({time:Date.now(),ip:ip||null,cached}),
+      $persistentStore.write(JSON.stringify({time:Date.now(),ip:ip||null,cached,ms:latency(ip)}),
         key+'.last.'+event);
     }catch(_){}
     if(background){
       if(ip && pool.includes(ip)){
-        try{$persistentStore.write(JSON.stringify({epoch,measured:Date.now(),ip,dns}),cacheKey);}catch(_){}
+        try{$persistentStore.write(JSON.stringify({epoch,measured:Date.now(),ip,dns,ms:latency(ip)}),cacheKey);}catch(_){}
       }
       return $done();
     }
@@ -77,7 +81,7 @@
     }
     $done(marker);
   }
-  const timer=setTimeout(()=>finish(null),changed?20000:12000);
+  const timer=setTimeout(()=>finish(winner && winner.ip),changed?20000:12000);
   function add(ip){
     if(typeof ip==='string' && allowed(ip) && !pool.includes(ip) && pool.length<size)pool.push(ip);
   }
@@ -107,13 +111,21 @@
         return ping(ip,t=>{active--;if(isFinite(t))results.push({ip,t});step();});
       }
       if(active)return;
-      results.sort((a,b)=>a.t-b.t);
-      const prior=results.find(x=>x.ip===old.ip);
-      if(prior && prior.t<=results[0].t+80)results.unshift(...results.splice(results.indexOf(prior),1));
+      // The slower of two samples determines rank. The first is a lower bound.
+      const cost=x=>x.t-(x.ip===old.ip?tolerance:0);
+      const compare=(a,b)=>cost(a)-cost(b) || Number(b.ip===old.ip)-Number(a.ip===old.ip);
+      results.sort(compare);
       function confirm(){
-        const best=results.shift();
-        if(!best)return finish(null);
-        ping(best.ip,t=>isFinite(t)?finish(best.ip):confirm());
+        const candidate=results.shift();
+        if(!candidate || (winner && compare(candidate,winner)>=0))
+          return finish(winner && winner.ip);
+        ping(candidate.ip,t=>{
+          if(isFinite(t)){
+            candidate.t=Math.max(candidate.t,t);
+            if(!winner || compare(candidate,winner)<0)winner=candidate;
+          }
+          confirm();
+        });
       }
       confirm();
     }
@@ -146,14 +158,20 @@
       if(!background && (opts.timer===true || opts.network===true) && fresh &&
         typeof next.ip==='string' && allowed(next.ip) && (third || dns.includes(next.ip)) &&
         Array.isArray(next.dns) && next.dns.some(x=>dns.includes(x))){
-        const publish=()=>{
+        const publish=ms=>{
+          winner={ip:next.ip,t:ms};
           if(!pool.includes(next.ip))pool.push(next.ip);
           cached=true;
           finish(next.ip);
         };
-        if(Date.now()-next.measured<120000)return publish();
+        if(Date.now()-next.measured<120000)return publish(next.ms);
         return ping(next.ip,t=>{
-          if(isFinite(t))return publish();
+          if(isFinite(t)){
+            if(!Number.isFinite(next.ms) || t<=next.ms+tolerance)return publish(t);
+            // A reachable but degraded address can still compete in a full run.
+            try{$persistentStore.write('',cacheKey);}catch(_){}
+            return collect();
+          }
           // Do not repeatedly retry an unreachable cached winner.
           try{$persistentStore.write('',cacheKey);}catch(_){}
           const index=pool.indexOf(next.ip);

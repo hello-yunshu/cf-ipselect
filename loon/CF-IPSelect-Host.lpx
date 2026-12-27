@@ -10,6 +10,6 @@ timer = switch,false,tag=后台预测速,desc=需开启脚本。映射在订阅�
 minutes = select,60,15,30,180,360,720,1440,type=number,tag=测速间隔（分钟）
 network = switch,false,tag=网络变化后预测速
 [Script]
-generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.1/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
-cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.1/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
-network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.1/loon/host.js", {${domain},${mode},${thirdParty},${doh},${network}}) with enable=${network}, tag="CFIS Network", timeout=26
+generic then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.2/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer},${network}}) with tag="CFIS Host", timeout=16
+cron "0 */15 * * * *" then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.2/loon/host.js", {${domain},${mode},${thirdParty},${doh},${minutes},${timer}}) with enable=${timer}, tag="CFIS Timer", timeout=16
+network-changed then script("https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.6.2/loon/host.js", {${domain},${mode},${thirdParty},${doh},${network}}) with enable=${network}, tag="CFIS Network", timeout=26

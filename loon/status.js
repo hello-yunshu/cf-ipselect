@@ -16,7 +16,8 @@
         const event=JSON.parse($persistentStore.read(key));
         if(!event || !Number.isFinite(event.time))continue;
         events.push({time:event.time,line:new Date(event.time).toISOString()+' '+labels[type]+
-          (third?'（含第三方）':'（仅 DNS）')+' '+(event.ip||'未选出地址')+(event.cached?' 缓存复用':'')});
+          (third?'（含第三方）':'（仅 DNS）')+' '+(event.ip||'未选出地址')+
+          (Number.isFinite(event.ms)?' '+event.ms+' ms':'')+(event.cached?' 缓存复用':'')});
       }catch(_){}
     }
   }
