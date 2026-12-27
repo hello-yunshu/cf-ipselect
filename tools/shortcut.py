@@ -28,7 +28,7 @@ def dictionary(data):
 
 
 def workflow(version="0.5.2"):
-    if version not in ("0.4.0", "0.5.2"):
+    if version not in ("0.4.0", "0.5.2", "0.7.1"):
         raise ValueError("Unsupported feed")
     body = {**BODY, "params": {**BODY["params"], "arguments": {"url": FEED.replace("0.5.2", version)}}}
     headers = {"Authorization": "Bearer REPLACE_ME", "Accept": "application/json, text/event-stream",
@@ -48,6 +48,6 @@ def workflow(version="0.5.2"):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("--version", choices=["0.4.0", "0.5.2"], default="0.5.2")
+    cli.add_argument("--version", choices=["0.4.0", "0.5.2", "0.7.1"], default="0.5.2")
     version = cli.parse_args().version
     Path(f"CF-IPSelect-{version}.shortcut").write_bytes(plistlib.dumps(workflow(version)))

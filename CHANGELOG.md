@@ -1,3 +1,15 @@
+## 首次安装 · v0.7.1
+
+**请先导入公共订阅，再安装插件。** 所有人共用同一个订阅地址。文件只含一个本机占位节点，个人域名和测速结果不会写入公共订阅。
+
+1. [① 导入公共订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2Ffeed.txt)，命名为「CFIS域名优选」。先用原生解析保存。占位节点不提供代理服务，请勿选作出口或加入自动选择组。
+2. [② 安装 CF-IPSelect Host](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.1%2Floon%2FCF-IPSelect-Host.lpx)，填写自己的节点服务器域名并保存。
+3. 回到「CFIS域名优选」，将解析器设为 **CF-IPSelect Host**，保存并刷新。只在这份独立订阅上绑定，切勿绑定机场订阅。
+
+**已有独立订阅** 可直接跳过第 1 步。升级后只保留一个 Host 插件，检查绑定并刷新。新版兼容旧版 `cfis` 文件。
+
+若未自动打开 Loon，可复制[公共订阅地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/feed.txt)和[插件地址](https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/v0.7.1/loon/CF-IPSelect-Host.lpx)依次导入。先导入订阅需要使用 v0.7.1 的地址。
+
 ## v0.7.0 · 从插件主页添加订阅
 
 [① 在 Loon 安装插件](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.7.0%2Floon%2FCF-IPSelect-Host.lpx)　 [② 添加优选订阅](https://www.nsloon.com/openloon/import?nodelist=https%3A%2F%2Fraw.githubusercontent.com%2Fhello-yunshu%2Fcf-ipselect%2Fv0.5.2%2Floon%2Ffeed.txt)

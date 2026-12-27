@@ -234,12 +234,22 @@ test('plugin homepage and install links target the intended public resources onl
  const root='https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/';
  const home=plugin.match(/^#!homepage=(.+)$/m)[1];
  const prefix='https://www.nsloon.com/openloon/import?';
- assert.equal(home,prefix+'nodelist='+encodeURIComponent(root+'v0.5.2/loon/feed.txt'));
- assert.equal(read('loon/feed.txt').trim(),'cfis');
+ assert.equal(home,prefix+'nodelist='+encodeURIComponent(root+'v0.7.1/loon/feed.txt'));
+ assert.ok(read('README.md').indexOf(home)<read('README.md').indexOf('import?plugin='));
  const version=plugin.match(/cf-ipselect\/(v[\d.]+)\/loon\/host.js/)[1];
  const install=prefix+'plugin='+encodeURIComponent(root+version+'/loon/CF-IPSelect-Host.lpx');
  for(const path of ['README.md','CHANGELOG.md']){
    assert.ok(read(path).slice(0,1000).includes(install));
    assert.ok(read(path).slice(0,1000).includes(home));
  }
+});
+test('public feed works before setup and only the exact template is converted',()=>{
+ const feed=require('node:fs').readFileSync('loon/feed.txt','utf8');
+ assert.equal(feed,'[Proxy]\nCFIS-备用-仅承载映射 = http,127.0.0.1,1\n');
+ assert.equal(simulate({input:feed,domain:''}).result,feed);
+ for(const input of [feed,'\uFEFF'+feed.replaceAll('\n','\r\n'),'cfis\n']){
+   assert.equal(simulate({input}).result,simulate().result);
+ }
+ const foreign=feed+'extra = http,127.0.0.1,2\n';
+ assert.deepEqual(simulate({input:foreign}),{result:foreign,calls:[]});
 });

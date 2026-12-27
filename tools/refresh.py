@@ -9,7 +9,7 @@ import os
 import time
 
 ROOT = "https://raw.githubusercontent.com/hello-yunshu/cf-ipselect/"
-VERSIONS = ("0.4.0", "0.5.0", "0.5.1", "0.5.2")
+VERSIONS = ("0.4.0", "0.5.0", "0.5.1", "0.5.2", "0.7.1")
 TOOL = "loon_node_subscription_refresh"
 
 

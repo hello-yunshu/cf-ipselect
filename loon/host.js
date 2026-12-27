@@ -21,8 +21,10 @@
       return n >= number(base) && n < number(base)+Math.pow(2,32-bits);
     });
   }
-  if(input.trim()!=='cfis')return $done(input);
   const marker='[Proxy]\nCFIS-备用-仅承载映射 = http,127.0.0.1,1\n';
+  // Accept only the legacy token or the exact subscription-first template.
+  const body=input.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').trim();
+  if(body!=='cfis' && body!==marker.trim())return $done(input);
   if(!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))return background ? $done() : $done(marker);
   const third=opts.thirdParty===true || opts.thirdParty==='true';
   const key='cfis.host.4.'+domain+'.'+third;
